@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>IWLS 2026 重現：演化結果監測</title>
-<link rel="stylesheet" href="style.css">
+<!-- GitHub Pages lets browsers cache files for 10 minutes; load the CSS/JS
+     with a fresh query string so every visit gets the latest page code. -->
+<script>document.write(`<link rel="stylesheet" href="style.css?v=${Date.now()}">`);</script>
 </head>
 <body>
 <header>
@@ -154,7 +156,13 @@
 </main>
 
 <div id="tip" class="tip" hidden></div>
-<script src="app.js"></script>
-<script src="pools.js"></script>
+<script>
+  // Page scripts, in load order. A new step adds its file here (e.g. 'step3.js').
+  (() => {
+    const PAGE_SCRIPTS = ['app.js', 'pools.js'];
+    const v = Date.now();
+    document.write(PAGE_SCRIPTS.map((f) => `<script src="${f}?v=${v}"><\/script>`).join(''));
+  })();
+</script>
 </body>
 </html>

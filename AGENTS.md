@@ -33,7 +33,7 @@ https://wcmteemo.github.io/iwls2026-monitor/
 
 1. **先 `git pull`**，看最新的 `index.html`、`app.js`，了解現有的頁面。
 2. 資料放 `data/<主題>/`，主題用簡短的英文小寫（例：`data/cliff/`、`data/strash/`）。
-3. 頁面怎麼合併由你判斷。第三步的內容放進 `#view-step3`（可以新增 `step3.js`，在 `index.html` 最後用 `<script>` 載入，寫法參考 `pools.js`）；需要單一 benchmark 的檢視時，用 `#step=step3&case=exNNN`，在 `app.js` 的 `route()` 加上你的分支。
+3. 頁面怎麼合併由你判斷。第三步的內容放進 `#view-step3`（可以新增 `step3.js`，加進 `index.html` 最後的 `PAGE_SCRIPTS` 清單，寫法參考 `pools.js`；不要直接寫 `<script src>`，清單會加上避免快取的參數）；需要單一 benchmark 的檢視時，用 `#step=step3&case=exNNN`，在 `app.js` 的 `route()` 加上你的分支。
    - 要用到同一個 benchmark 的資料時，可以讀 `data/evo/` 來比較，但不要改它。
 4. 改共用檔案時保持現有功能能用：三個分頁、第一步和第二步的表格與單一 benchmark 分析、實驗勾選、每 5 分鐘自動檢查新資料（讀 `data/evo/meta.json` 的 `updated`）。
 5. 只用靜態檔案：原生 HTML／CSS／JS 和 SVG，**沒有建置步驟**（不要 npm、framework、CDN 套件），GitHub Pages 直接發布檔案。
