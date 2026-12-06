@@ -1,6 +1,6 @@
 // Interactive backgrounds, one style per step (switches with the step tab):
 //   1 pools  "koi pond": each fish is a seed (coloured by seed class) over
-//            a wave-equation water surface; a slow cursor draws ripples and
+//            the pond; cartoon ripples follow the cursor; a slow cursor
 //            attracts fish, a fast one scares them; click drops food.
 //   2 evo    "AND-gate network": drifting gates wired to their neighbours,
 //            signal pulses run along the wires; the cursor pulls and swirls
@@ -8,7 +8,9 @@
 //   3 step3  "warp": stars stream out of a vanishing point that follows the
 //            cursor; hold the mouse button to accelerate.
 // Off switch: the button at the bottom right (remembered in localStorage).
-// Cost per frame: O(n^2) for the network (n <= 170), O(n) for the others.
+// Cost: at most 30 frames/s, canvas at CSS-pixel resolution (no HiDPI
+// upscaling); O(n^2) per frame for the network (n <= 110) and the fish
+// (n <= 22), O(n) for the stars (n <= 400).
 'use strict';
 
 (() => {
@@ -52,83 +54,64 @@
   }
 
   // ---------------------------------------------------------------- style 1
-  // Koi pond. Every fish is a seed, coloured by its seed class. Under them a
-  // 2-D wave equation (grid of S px cells) makes real ripples:
-  //   h' = (h[l] + h[r] + h[u] + h[d]) / 2 - h_prev,  damped by DAMP.
-  // Fish flock (boids: separation, alignment, cohesion), come to a slow
-  // cursor, flee a fast one, and race for food dropped by a click.
+  // Koi pond. Every fish is a seed, coloured by its seed class. Ripples are
+  // cartoon rings (vector ellipses, no simulation grid). Fish flock (boids:
+  // separation, alignment, cohesion), come to a slow cursor, flee a fast
+  // one, and race for food dropped by a click. O(fish^2) per frame, fish <= 22.
   const pool = {
-    S: 6, DAMP: 0.982,
     CLASSES: [['#009E73', 0.42], ['#E69F00', 0.26], ['#CC79A7', 0.1], ['#56B4E9', 0.22]],
+    MAX_RIPPLES: 24,
     init() {
-      const S = this.S;
-      this.gw = Math.ceil(W / S) + 2; this.gh = Math.ceil(H / S) + 2;
-      this.cur = new Float32Array(this.gw * this.gh);
-      this.prev = new Float32Array(this.gw * this.gh);
-      this.oc = document.createElement('canvas');
-      this.oc.width = this.gw; this.oc.height = this.gh;
-      this.octx = this.oc.getContext('2d');
-      this.img = this.octx.createImageData(this.gw, this.gh);
-      this.food = []; this.lastM = { x: mouse.x, y: mouse.y }; this.mspeed = 0;
+      this.food = []; this.rip = []; this.lastM = { x: mouse.x, y: mouse.y };
+      this.lastRip = { x: -1e4, y: -1e4 }; this.mspeed = 0;
       this.fish = [];
-      const n = Math.max(16, Math.min(36, Math.round(W * H / 36000)));
+      const n = Math.max(10, Math.min(22, Math.round(W * H / 60000)));
       for (let i = 0; i < n; i++) {
         let u = Math.random(), col = this.CLASSES[0][0];
         for (const [c, w] of this.CLASSES) { if ((u -= w) <= 0) { col = c; break; } }
         const a = rnd(0, 6.283);
-        this.fish.push({ x: rnd(0, W), y: rnd(0, H), vx: Math.cos(a), vy: Math.sin(a),
-                         len: rnd(26, 46), col, ph: rnd(0, 6.28), glow: 0,
+        this.fish.push({ x: rnd(0, W), y: rnd(0, H), vx: Math.cos(a) * 0.8, vy: Math.sin(a) * 0.8,
+                         len: rnd(24, 40), col, ph: rnd(0, 6.28), glow: 0,
                          spots: Array.from({ length: 2 + (Math.random() * 3 | 0) }, () => [rnd(-0.3, 0.3), rnd(-0.12, 0.12), rnd(0.06, 0.12)]) });
       }
     },
-    splash(x, y, r, amp) {
-      const S = this.S, gx = Math.round(x / S) + 1, gy = Math.round(y / S) + 1, gr = Math.max(1, Math.round(r / S));
-      for (let j = -gr; j <= gr; j++) {
-        for (let i = -gr; i <= gr; i++) {
-          const xx = gx + i, yy = gy + j, d2 = i * i + j * j;
-          if (xx < 1 || yy < 1 || xx >= this.gw - 1 || yy >= this.gh - 1 || d2 > gr * gr) continue;
-          this.cur[yy * this.gw + xx] += amp * (1 - d2 / (gr * gr + 1));
-        }
-      }
+    // One ripple: `rings` concentric rings growing to `size` px.
+    ripple(x, y, size, rings = 2) {
+      if (this.rip.length >= this.MAX_RIPPLES) this.rip.shift();
+      this.rip.push({ x, y, r: 0, size, rings, life: 1 });
     },
     click(x, y) {
-      this.splash(x, y, 26, 260);
-      for (let i = 0; i < 9; i++) this.food.push({ x: x + rnd(-28, 28), y: y + rnd(-28, 28), life: 1, r: rnd(2, 3.5) });
+      this.ripple(x, y, 170, 3);
+      for (let i = 0; i < 8; i++) this.food.push({ x: x + rnd(-26, 26), y: y + rnd(-26, 26), life: 1, r: rnd(2.5, 4) });
     },
-    waves(dk) {
-      const { gw, gh, DAMP } = this;
-      let a = this.cur, b = this.prev;
-      for (let y = 1; y < gh - 1; y++) {
-        for (let x = 1, i = y * gw + 1; x < gw - 1; x++, i++) {
-          b[i] = ((a[i - 1] + a[i + 1] + a[i - gw] + a[i + gw]) * 0.5 - b[i]) * DAMP;
+    drawRipples(dk) {
+      ctx.lineCap = 'round';
+      this.rip = this.rip.filter((q) => q.life > 0);
+      for (const q of this.rip) {
+        q.r += (q.size - q.r) * 0.035 + 0.25;       // fast at first, then eases out
+        q.life = 1 - q.r / q.size;
+        for (let k = 0; k < q.rings; k++) {
+          const r = q.r * (1 - k * 0.28);
+          if (r <= 2) continue;
+          const a = q.life * (1 - k * 0.25);
+          // Cartoon ring: a bright line with a darker lower edge.
+          ctx.lineWidth = 2.2 - k * 0.5;
+          ctx.strokeStyle = dk ? `rgba(200, 255, 245, ${a * 0.75})` : `rgba(255, 255, 255, ${a * 0.95})`;
+          ctx.beginPath(); ctx.ellipse(q.x, q.y, r, r * 0.55, 0, 0, 6.283); ctx.stroke();
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = dk ? `rgba(0, 40, 50, ${a * 0.5})` : `rgba(0, 90, 110, ${a * 0.35})`;
+          ctx.beginPath(); ctx.ellipse(q.x, q.y + 2, r, r * 0.55, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
         }
       }
-      this.cur = b; this.prev = a; a = this.cur;
-      // Shade by the slope: light where the surface tilts toward the light.
-      const d = this.img.data;
-      for (let y = 1; y < gh - 1; y++) {
-        for (let x = 1, i = y * gw + 1; x < gw - 1; x++, i++) {
-          const s = (a[i + 1] - a[i - 1]) + (a[i + gw] - a[i - gw]);
-          const v = Math.max(-1, Math.min(1, s / 22));
-          const k = i * 4;
-          if (v > 0) { d[k] = 170; d[k + 1] = 255; d[k + 2] = 240; d[k + 3] = v * (dk ? 200 : 150); }
-          else { d[k] = 0; d[k + 1] = 40; d[k + 2] = 60; d[k + 3] = -v * (dk ? 150 : 90); }
-        }
-      }
-      this.octx.putImageData(this.img, 0, 0);
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(this.oc, 1, 1, gw - 2, gh - 2, 0, 0, (gw - 2) * this.S, (gh - 2) * this.S);
     },
     drawFish(f, t, dk) {
       const a = Math.atan2(f.vy, f.vx), sp = Math.hypot(f.vx, f.vy), L = f.len;
-      const wig = Math.sin(t * (6 + sp * 5) + f.ph) * (0.25 + sp * 0.12);
-      if (f.glow > 0) glow(f.x, f.y, L * 1.6, `hsla(50, 100%, 70%, ${f.glow * 0.6})`);
+      const wig = Math.sin(t * (3 + sp * 3) + f.ph) * (0.18 + sp * 0.08);
+      if (f.glow > 0) glow(f.x, f.y, L * 1.5, `hsla(50, 100%, 70%, ${f.glow * 0.55})`);
       ctx.save();
       ctx.translate(f.x, f.y); ctx.rotate(a);
-      // Shadow on the pond floor.
-      ctx.fillStyle = `rgba(0, 0, 0, ${dk ? 0.35 : 0.12})`;
+      ctx.fillStyle = `rgba(0, 0, 0, ${dk ? 0.3 : 0.12})`;
       ctx.beginPath(); ctx.ellipse(-2, 6, L * 0.5, L * 0.17, 0, 0, 6.283); ctx.fill();
-      // Tail (swings), pectoral fins, body, spots, eyes.
       ctx.fillStyle = f.col; ctx.globalAlpha = 0.85;
       ctx.save(); ctx.translate(-L * 0.42, 0); ctx.rotate(wig);
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-L * 0.3, -L * 0.28, -L * 0.42, -L * 0.22);
@@ -151,67 +134,61 @@
     },
     frame(t, dk) {
       aurora(t, [180, 160, 200], dk);
-      // Cursor speed: a slow cursor attracts, a fast one scares.
+      // Cursor: a ripple every 45 px of travel; speed decides curious vs scared.
       const mdx = mouse.x - this.lastM.x, mdy = mouse.y - this.lastM.y;
       this.mspeed = this.mspeed * 0.8 + Math.min(80, Math.hypot(mdx, mdy)) * 0.2;
-      if (mouse.active && Math.hypot(mdx, mdy) > 1.5) this.splash(mouse.x, mouse.y, 7, Math.min(40, 6 + this.mspeed * 1.2));
       this.lastM = { x: mouse.x, y: mouse.y };
-      if (Math.random() < 0.06) this.splash(rnd(0, W), rnd(0, H), 7, 90);   // rain drop
+      if (mouse.active && Math.hypot(mouse.x - this.lastRip.x, mouse.y - this.lastRip.y) > 45) {
+        this.ripple(mouse.x, mouse.y, 55, 1);
+        this.lastRip = { x: mouse.x, y: mouse.y };
+      }
+      if (Math.random() < 0.006) this.ripple(rnd(0, W), rnd(0, H), 70, 2);   // a drop now and then
 
-      this.waves(dk);
-
-      // Food pellets sink and fade.
-      this.food = this.food.filter((p) => (p.life -= 0.0025) > 0);
+      this.drawRipples(dk);
+      this.food = this.food.filter((p) => (p.life -= 0.002) > 0);
       for (const p of this.food) {
-        ctx.fillStyle = `rgba(200, 140, 70, ${Math.min(1, p.life * 1.5)})`;
+        ctx.fillStyle = `rgba(210, 150, 80, ${Math.min(1, p.life * 1.5)})`;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
       }
 
-      const scared = this.mspeed > 14;
+      const scared = this.mspeed > 16;
       for (const f of this.fish) {
         let ax = 0, ay = 0, cx = 0, cy = 0, vx = 0, vy = 0, sx = 0, sy = 0, n = 0;
         for (const o of this.fish) {
           if (o === f) continue;
           const dx = o.x - f.x, dy = o.y - f.y, d = Math.hypot(dx, dy);
-          if (d < 70) {
+          if (d < 80) {
             n++; cx += o.x; cy += o.y; vx += o.vx; vy += o.vy;
-            if (d < 24 && d > 0.1) { sx -= dx / d / d * 24; sy -= dy / d / d * 24; }
+            if (d < 30 && d > 0.1) { sx -= dx / d / d * 30; sy -= dy / d / d * 30; }
           }
         }
-        if (n) { ax += (cx / n - f.x) * 0.0006 + (vx / n - f.vx) * 0.03; ay += (cy / n - f.y) * 0.0006 + (vy / n - f.vy) * 0.03; }
-        ax += sx * 0.05; ay += sy * 0.05;
-        // Food: race to the nearest pellet, eat it on contact.
+        if (n) { ax += (cx / n - f.x) * 0.0004 + (vx / n - f.vx) * 0.02; ay += (cy / n - f.y) * 0.0004 + (vy / n - f.vy) * 0.02; }
+        ax += sx * 0.03; ay += sy * 0.03;
         let best = null, bd = 380;
         for (const p of this.food) { const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < bd) { bd = d; best = p; } }
         if (best) {
-          ax += (best.x - f.x) / bd * 0.16; ay += (best.y - f.y) / bd * 0.16;
-          if (bd < f.len * 0.5) { best.life = 0; f.glow = 1; f.len = Math.min(60, f.len + 1.5); this.splash(best.x, best.y, 8, 70); }
+          ax += (best.x - f.x) / bd * 0.08; ay += (best.y - f.y) / bd * 0.08;
+          if (bd < f.len * 0.5) { best.life = 0; f.glow = 1; f.len = Math.min(56, f.len + 1.5); this.ripple(best.x, best.y, 45, 1); }
         }
-        // Cursor.
         const mx = f.x - mouse.x, my = f.y - mouse.y, md = Math.hypot(mx, my);
-        if (mouse.active && md < 230 && md > 1) {
-          if (scared) { ax += mx / md * 0.5 * (1 - md / 230) * 3; ay += my / md * 0.5 * (1 - md / 230) * 3; }
-          else if (md > 50) { ax -= mx / md * 0.035; ay -= my / md * 0.035; }
+        if (mouse.active && md < 220 && md > 1) {
+          if (scared) { ax += mx / md * 0.6 * (1 - md / 220); ay += my / md * 0.6 * (1 - md / 220); }
+          else if (md > 60) { ax -= mx / md * 0.012; ay -= my / md * 0.012; }
         }
-        // Wander, keep off the edges.
-        f.ph += 0.01;
-        ax += Math.cos(f.ph * 1.7 + f.len) * 0.02; ay += Math.sin(f.ph * 1.3 + f.len) * 0.02;
+        f.ph += 0.006;
+        ax += Math.cos(f.ph * 1.7 + f.len) * 0.01; ay += Math.sin(f.ph * 1.3 + f.len) * 0.01;
         const m = 60;
-        if (f.x < m) ax += 0.08; if (f.x > W - m) ax -= 0.08;
-        if (f.y < m) ay += 0.08; if (f.y > H - m) ay -= 0.08;
+        if (f.x < m) ax += 0.05; if (f.x > W - m) ax -= 0.05;
+        if (f.y < m) ay += 0.05; if (f.y > H - m) ay -= 0.05;
         f.vx += ax; f.vy += ay;
-        const sp = Math.hypot(f.vx, f.vy), max = scared && md < 230 ? 5.5 : (best ? 3.4 : 1.9), min = 0.5;
+        const sp = Math.hypot(f.vx, f.vy), max = scared && md < 220 ? 3.6 : (best ? 2.4 : 1.2), min = 0.35;
         if (sp > max) { f.vx *= max / sp; f.vy *= max / sp; } else if (sp < min) { f.vx *= min / sp; f.vy *= min / sp; }
         f.x += f.vx; f.y += f.vy;
-        f.glow = Math.max(0, f.glow - 0.015);
-        if (Math.random() < 0.08 * sp) this.splash(f.x - f.vx * 5, f.y - f.vy * 5, 6, 18 + sp * 10);   // wake
+        f.glow = Math.max(0, f.glow - 0.012);
+        if (Math.random() < 0.0015) this.ripple(f.x, f.y, 40, 1);   // a fish touches the surface
       }
       ctx.globalCompositeOperation = 'source-over';
       for (const f of this.fish) this.drawFish(f, t, dk);
-      if (mouse.active) {
-        ctx.globalCompositeOperation = dk ? 'lighter' : 'source-over';
-        glow(mouse.x, mouse.y, 120, `hsla(175, 90%, 60%, ${dk ? 0.12 : 0.08})`);
-      }
     },
   };
 
@@ -220,7 +197,7 @@
     LINK: 130, R: 210,
     init() {
       this.n = []; this.pulses = []; this.waves = []; this.sparks = [];
-      const want = Math.min(170, Math.round(W * H / 9000));
+      const want = Math.min(110, Math.round(W * H / 14000));
       for (let i = 0; i < want; i++) {
         this.n.push({ x: rnd(0, W), y: rnd(0, H), vx: rnd(-0.18, 0.18), vy: rnd(-0.18, 0.18),
                       r: rnd(1.2, 3.4), ph: rnd(0, 6.28), hue: rnd(200, 300) });
@@ -307,7 +284,7 @@
   const warp = {
     init() {
       this.s = []; this.cx = W / 2; this.cy = H / 2; this.speed = 1;
-      const n = Math.min(800, Math.round(W * H / 2000));
+      const n = Math.min(400, Math.round(W * H / 3500));
       for (let i = 0; i < n; i++) this.s.push(this.star(true));
     },
     star(any) {
@@ -325,8 +302,8 @@
       ctx.globalCompositeOperation = dk ? 'lighter' : 'source-over';
       const f = Math.max(W, H) * 0.5;
       for (const s of this.s) {
-        s.z -= 0.0035 * this.speed;
-        s.pz = s.z + 0.0035 * this.speed * 6;   // trail: where the star was 6 frames ago
+        s.z -= 0.006 * this.speed;   // per frame at 30 fps
+        s.pz = s.z + 0.006 * this.speed * 4;   // trail: where the star was 4 frames ago
         if (s.z <= 0.02) { Object.assign(s, this.star(false)); continue; }
         const x = this.cx + s.x / s.z * f / W * 0.9, y = this.cy + s.y / s.z * f / H * 0.9;
         const px = this.cx + s.x / s.pz * f / W * 0.9, py = this.cy + s.y / s.pz * f / H * 0.9;
@@ -352,15 +329,18 @@
   }
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = 1;   // background: CSS-pixel resolution is enough
     W = window.innerWidth; H = window.innerHeight;
     cv.width = W * dpr; cv.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (style) style.init();
   }
 
+  let lastDraw = 0;
   function frame(now) {
     if (!on || document.hidden) { running = false; return; }
+    if (now - lastDraw < 32 && !reduced) { requestAnimationFrame(frame); return; }   // cap at ~30 fps
+    lastDraw = now;
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, W, H);
     style.frame((now - t0) / 1000, dark());
