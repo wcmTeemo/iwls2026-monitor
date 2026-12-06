@@ -122,19 +122,31 @@ const POOLS = (() => {
     const arrow = (k) => k === P.sortKey ? (P.sortDir > 0 ? ' ▲' : ' ▼') : '';
     const head = '<thead><tr>' + cols.map((c, i) =>
       `<th class="${i < 2 ? 'l' : ''}" data-key="${c.key}">${c.color ? `<span class="sw" style="background:${c.color}"></span>` : ''}${esc(c.label)}${arrow(c.key)}</th>`).join('') + '</tr></thead>';
-    const body = rows.map((r) => `<tr data-case="${r.case}"><td class="l">${r.case}</td><td class="l">${esc(r.category)}</td>`
+    // Average row, focused benchmark highlighted, cells shaded by score (heat() from app.js).
+    const shade = (v) => (typeof heat === 'function' ? heat(v, 'score') : '');
+    const focus = window.FOCUS?.get();
+    const avg = '<tr class="avg"><th class="l">平均（' + rows.length + ' 題）</th><th></th>' + shown().map((p) => {
+      const vs = rows.map((r) => r[p.id]).filter((x) => x && x.seeds).map((x) => x.score);
+      return `<th>${vs.length ? fmt(mean(vs)) : '—'}</th>`;
+    }).join('') + '</tr>';
+    const body = rows.map((r) => `<tr data-case="${r.case}" class="${r.case === focus ? 'sel' : ''}"><td class="l"><b>${r.case}</b></td><td class="l muted">${esc(r.category)}</td>`
       + shown().map((p) => {
         const x = r[p.id];
-        return x && x.seeds ? `<td title="${x.seeds} 個種子">${fmt(x.score)}</td>` : '<td class="muted">—</td>';
+        return x && x.seeds ? `<td style="${shade(x.score)}" title="${x.seeds} 個種子">${fmt(x.score)}</td>` : '<td class="muted">—</td>';
       }).join('') + '</tr>').join('');
-    $('pool-cases').innerHTML = head + '<tbody>' + body + '</tbody>';
+    $('pool-cases').innerHTML = head.replace('</thead>', avg + '</thead>') + '<tbody>'
+      + (body || `<tr><td colspan="${cols.length}" class="empty">沒有符合「${esc(P.filter)}」的 benchmark</td></tr>`) + '</tbody>';
+    if (focus) requestAnimationFrame(() => $('pool-cases').querySelector('tr.sel')?.scrollIntoView({ block: 'nearest' }));
   }
 
   // ---------- one benchmark ----------
   function renderCase() {
     const c = P.sel;
     const rs = P.cases.filter((r) => r.case === c);
-    $('pc-title').textContent = `${c}：各版本的初始池`;
+    const l = caseList(), i = l.indexOf(c);
+    $('pc-title').innerHTML = `${esc(c)}：各版本的初始池 <small class="muted">第 ${i + 1} / ${l.length} 題　鍵盤 ← → 換題</small>`;
+    $('pool-prev').title = `上一題：${l[(i - 1 + l.length) % l.length]}`;
+    $('pool-next').title = `下一題：${l[(i + 1) % l.length]}`;
     $('pc-sub').textContent = `類別：${rs[0]?.category ?? '—'}　·　每格是「種子數（只用這類種子時的分數）」`;
     const classes = CLASS.map((x) => x[0]).filter((k) => rs.some((r) => r.by_class[k]));
     const head = '<thead><tr><th>版本</th><th>種子數</th><th>初始池分數</th>' + classes.map((k) =>

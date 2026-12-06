@@ -7,7 +7,7 @@
 //            the gates and wires itself to them; click sends a shockwave.
 //   3 step3  "warp": stars stream out of a vanishing point that follows the
 //            cursor; hold the mouse button to accelerate.
-// Off switch: the button at the bottom right (remembered in localStorage).
+// Off switch: the button at the bottom right (remembered in localStorage; off by default).
 // Cost: at most 30 frames/s, canvas at CSS-pixel resolution (no HiDPI
 // upscaling); O(n^2) per frame for the network (n <= 110) and the fish
 // (n <= 22), O(n) for the stars (n <= 400).
@@ -16,7 +16,7 @@
 (() => {
   const KEY = 'bg-fx';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let on = localStorage.getItem(KEY) !== 'off';
+  let on = localStorage.getItem(KEY) === 'on';  // off unless the visitor turned it on
 
   const cv = document.createElement('canvas');
   cv.id = 'bg';

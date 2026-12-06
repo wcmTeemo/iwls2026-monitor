@@ -12,12 +12,14 @@ https://wcmteemo.github.io/iwls2026-monitor/
 | 步驟 | 內容 | 程式 | 資料 | 誰維護 |
 |---|---|---|---|---|
 | 1 輸入池 | 各版 AIG 種子池 `aigs_vN`／`aigs_vNg`（g ＝ 加了 Global resynth）：種子數、類別組成、初始池分數、各 benchmark 的前緣 | `pools.js` | `data/pools/` | wcmTeemo 的腳本 |
-| 2 演化優化 | 第 7 頁各輪演化結果：總覽、benchmark 表格、單一 benchmark 分析 | `app.js` | `data/evo/` | wcmTeemo 的腳本 |
+| 2 演化式後優化 | 自適應演化演算法各輪實驗結果：進步指標、各類種子分數、benchmark 表格、單一 benchmark 分析（可縮放的 Pareto 圖、演化過程播放） | `app.js` | `data/evo/` | wcmTeemo 的腳本 |
 | 3 第三步 | **留給負責第三步的隊友**：目前是空的佔位頁（`index.html` 的 `#view-step3`，內容放進 `#step3-content`） | 建議新增 `step3.js` | `data/<主題>/` | 負責的隊友 |
 
-- `index.html`、`style.css`、`app.js` 的共用部分（分頁、路由、工具函式 `$`、`esc`、`fmt`、`frame`、`stepPath`、`pareto`）誰都能改。
+- `index.html`、`style.css`、`app.js` 的共用部分（分頁、路由、工具函式 `$`、`esc`、`fmt`、`sgn`、`heat`、`toast`、`frame`、`stepPath`、`pareto`）誰都能改。
+- **聚焦的 benchmark**（三步共用）：任何一步點進某個 benchmark，它就被聚焦（頂端 🔎 標籤），三個分頁的連結都會帶上 `&case=`，直接打開該題在那一步的檢視；按 ✕ 取消。第三步可用 `FOCUS.get()` 讀目前的題目，或監聽 `window` 的 `iwls:focus` 事件。頂端還有跳題輸入框、最近看過、複製連結、說明（`?`）。
+- 鍵盤快捷鍵在 `app.js` 最後（`1`/`2`/`3` 換步驟、`←`/`→` 換題、`Esc` 回總覽、`/` 篩選、`J` 跳題；換題是去點畫面上看得到的 `#prev`/`#next`/`#pool-prev`/`#pool-next`，第三步要支援換題，就把你的按鈕 id 加進那兩份清單）。使用者設定存在 `localStorage`（前綴 `iwls-monitor:`）。
 - **`data/evo/` 和 `data/pools/` 由 wcmTeemo 的腳本自動產生，會整個覆蓋，不要手改。**
-- 背景特效在 `bg.js`：每一步一種風格（1 錦鯉池：每條魚是一顆種子、顏色＝種子類別，卡通漣漪；2 AND 閘網路；3 星空曲速），跟著分頁切換；右下角按鈕可關閉。要換第三步的風格，改 `bg.js` 的 `STYLES.step3`（照現有風格的 `init`／`frame`／`click` 寫法）。內容卡片是半透明加模糊，背景不要搶過資料的可讀性。
+- 背景特效在 `bg.js`：每一步一種風格（1 錦鯉池：每條魚是一顆種子、顏色＝種子類別，卡通漣漪；2 AND 閘網路；3 星空曲速），跟著分頁切換；右下角按鈕可開關，**預設關閉**（使用者打開過才會記住）。要換第三步的風格，改 `bg.js` 的 `STYLES.step3`（照現有風格的 `init`／`frame`／`click` 寫法）。內容卡片是半透明加模糊，背景不要搶過資料的可讀性。
 - 第三步的標題（分頁上的「第三步／待更新」和 `#view-step3` 的標題）請改成你的主題名稱。
 
 `data/pools/` 的格式：`pools.json`（每版一筆：`id`、`name`、`seeds`、`by_class`、`cases_covered`、`score`、`rounds`）、`cases.json`（每版每題：`seeds`、`score`、`by_class`）、`fronts.json`（`{pool, case, class, level, ands}`，`class = "All"` 是整個池子的前緣）。
@@ -29,6 +31,8 @@ https://wcmteemo.github.io/iwls2026-monitor/
 - `fronts.json`：Pareto 點 `{exp, case, series, level, ands, method?, last_ops?}`；`exp = "ref"` 是官方 VBS（`series = "Official VBS"`）和 NTHU/CUHK 提交
 - `history.json`：`{exp: {case: [[gen, score], ...]}}`
 - `ops.json`、`contrib.json`：ABC 指令的統計、前緣點的種子類別
+- `class_scores.json`：每個（實驗, benchmark, 種子類別）一列：`pool`＝只用該類種子的初始池分數；`evolved`／`evolved_raw`＝演化後前緣上追溯到該類的點的分數（前緣貢獻，不是消融）
+- `process/<case>.json`：`{exp: [[gen, level, ands, kept], ...]}`，演化中評估過的每個子代（打開「演化過程」時才載入）
 
 ## 怎麼加你的內容
 

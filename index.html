@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>IWLS 2026 重現：演化結果監測</title>
+<title>IWLS 2026 重現：監測網頁</title>
 <!-- GitHub Pages lets browsers cache files for 10 minutes; load the CSS/JS
      with a fresh query string so every visit gets the latest page code. -->
 <script>document.write(`<link rel="stylesheet" href="style.css?v=${Date.now()}">`);</script>
@@ -14,9 +14,21 @@
   <h1><a href="#" class="home">IWLS 2026 重現：監測網頁</a></h1>
   <nav class="steps" aria-label="三個步驟">
     <a href="#step=pools" data-step="pools"><span class="num">1</span>輸入池<small>AIG 種子池各版本</small></a>
-    <a href="#step=evo" data-step="evo"><span class="num">2</span>演化優化<small>第 7 頁：各輪演化結果</small></a>
+    <a href="#step=evo" data-step="evo"><span class="num">2</span>演化式後優化<small>自適應演化演算法：各輪實驗結果</small></a>
     <a href="#step=step3" data-step="step3"><span class="num">3</span>第三步<small>待更新</small></a>
   </nav>
+  <div class="focusbar">
+    <span id="focus-chip" class="chip" hidden title="三個步驟的分頁都會直接打開這個 benchmark">
+      🔎 聚焦：<b id="focus-name"></b> <small id="focus-cat" class="muted"></small>
+      <button type="button" id="focus-clear" aria-label="取消聚焦" title="取消聚焦">✕</button>
+    </span>
+    <input id="jump" list="jump-list" placeholder="跳到 benchmark（按 J）" aria-label="跳到 benchmark" autocomplete="off">
+    <datalist id="jump-list"></datalist>
+    <span id="recent" class="recent"></span>
+    <span class="spacer"></span>
+    <button type="button" id="copy-link" title="複製目前畫面的連結（含選的 benchmark）">🔗 複製連結</button>
+    <button type="button" id="help-btn" title="鍵盤快捷鍵與使用說明（按 ?）">？ 說明</button>
+  </div>
   <p class="sub">資料更新：<span id="updated">載入中…</span>　·　頁面每 5 分鐘自動檢查新資料</p>
 </header>
 
@@ -45,7 +57,7 @@
   <div id="view-pool-case" class="view" hidden>
     <section class="card">
       <div class="detail-head">
-        <div class="nav"><a href="#step=pools" class="btn">← 回輸入池</a></div>
+        <div class="nav"><a href="#step=pools" class="btn">← 回輸入池</a><a id="to-evo" href="#step=evo" class="btn">看這題的演化結果 →</a></div>
         <div class="nav">
           <button id="pool-prev" type="button">← 上一題</button>
           <button id="pool-next" type="button">下一題 →</button>
@@ -69,6 +81,7 @@
     <section class="card">
       <h2>第三步（待更新）</h2>
       <p class="lede">這一頁由負責第三步的隊友更新。</p>
+      <p class="sub" id="step3-focus"></p>
       <div id="step3-content"></div>
     </section>
   </div>
@@ -82,16 +95,42 @@
   <!-- ===== Overview ===== -->
   <div id="view-overview" class="view">
     <section class="card">
+      <h2>演化帶來的進步</h2>
+      <p class="sub">演化進步＝演化後分數 − 初始池分數（同一個實驗、同一批 benchmark）。比較基準用來看這一輪比之前的實驗好多少。</p>
+      <div class="controls">
+        <label>焦點實驗 <select id="focus-exp"></select></label>
+        <label>比較基準 <select id="base-exp"></select></label>
+      </div>
+      <div id="kpis" class="kpis"></div>
+    </section>
+
+    <section class="card">
       <h2>各實驗總覽</h2>
       <p class="sub">分數＝固定 VBS 分數：對官方 VBS 前緣的每個 level 計分，每個 level 上限 100，再取 100 個 benchmark 的平均。「不設上限」讓超過 VBS 的 level 可以高於 100。</p>
       <div class="table-wrap"><table id="overview"></table></div>
     </section>
 
     <section class="card">
+      <h2>各類種子的平均分數</h2>
+      <p class="sub"><b>初始池</b>＝只用該類種子（不演化）的分數。<b>演化後</b>＝演化後前緣上、往回追溯到該類種子的點所得的分數；這是該類的「前緣貢獻」，不是只用該類去演化的消融結果（被別類的點支配的點不在最終前緣上，所以可能低於初始池）。平均時沒有該類種子的 benchmark 算 0；滑鼠移到格子上可看題數。</p>
+      <div class="table-wrap"><table id="class-table"></table></div>
+    </section>
+
+    <section class="card">
       <h2>所有 benchmark</h2>
-      <p class="sub">點表頭排序，<b>點一列進入該 benchmark 的分析</b>。數字是演化後的分數；粗體加 ↑ 表示有 level 超過 VBS。</p>
+      <p class="sub">點表頭排序，<b>點一列進入該 benchmark 的分析</b>。格子顏色深淺代表數值；第一列是目前顯示的平均。粗體加 ↑ 表示有 level 超過 VBS。</p>
+      <div class="controls">
+        <label>顯示 <select id="metric">
+          <option value="evolved">演化後分數</option>
+          <option value="pool">初始池分數</option>
+          <option value="gain">演化進步（演化後 − 初始池）</option>
+          <option value="vsbase">與比較基準的差（演化後）</option>
+        </select></label>
+        <span class="seg" id="class-seg" role="radiogroup" aria-label="種子類別"></span>
+      </div>
       <input id="filter" type="search" placeholder="篩選（例如 ex243、FP16）">
       <div class="table-wrap tall"><table id="cases"></table></div>
+      <div id="cases-legend" class="legend"></div>
     </section>
   </div>
 
@@ -115,19 +154,34 @@
 
     <section class="card">
       <h2>Pareto 前緣（level × AND 數）</h2>
-      <p class="sub">越靠左下越好。實線＝演化後的前緣，虛線＝同色實驗的初始池前緣。滑鼠移到點上會顯示種子和最後套用的指令。</p>
+      <p class="sub">越靠左下越好。實線＝演化後的前緣，虛線＝同色實驗的初始池前緣。<b>滾輪</b>縮放、<b>拖曳</b>平移或框選、<b>雙擊</b>重設；點圖例可隱藏／顯示該條線。</p>
       <div class="controls">
-        <label><input type="checkbox" id="show-pool" checked> 顯示初始池前緣</label>
+        <span class="seg" role="group" aria-label="縮放">
+          <button type="button" id="z-in" title="放大">＋</button>
+          <button type="button" id="z-out" title="縮小">－</button>
+          <button type="button" id="z-reset">重設縮放</button>
+        </span>
+        <label>拖曳 <select id="drag-mode"><option value="pan">平移</option><option value="box">框選放大</option></select></label>
+        <label>聚焦 <select id="focus-front"></select></label>
+        <label><input type="checkbox" id="show-pool" checked> 初始池前緣</label>
         <label><input type="checkbox" id="log-y" checked> AND 數用對數軸</label>
       </div>
-      <div id="pareto" class="chart"></div>
+      <div class="controls proc">
+        <label>演化過程 <select id="proc-exp"></select></label>
+        <span id="proc-ctl" hidden>
+          <button type="button" id="proc-play">▶ 播放</button>
+          <label>到第 <input type="range" id="proc-gen" min="0" max="1" value="1"> <b id="proc-gen-v">—</b> 代</label>
+          <label><input type="checkbox" id="proc-all"> 含沒留下的子代</label>
+        </span>
+      </div>
+      <div id="pareto" class="chart zoomable"><div id="zoombox" class="zoombox" hidden></div></div>
       <div id="pareto-legend" class="legend"></div>
     </section>
 
     <section class="two">
       <div class="card">
         <h2>分數隨代數變化</h2>
-        <p class="sub">第 0 代是初始池。第 6 輪是從第 5 輪接著跑的，代數從第 5 輪算起。</p>
+        <p class="sub">第 0 代是初始池。第 6 輪是從第 5 輪接著跑的，代數從第 5 輪算起。打開演化過程時，直線標出目前播放到的代數。</p>
         <div id="history" class="chart"></div>
       </div>
       <div class="card">
@@ -147,15 +201,33 @@
       <p class="sub">每格是「使用次數（平均 reward）」，依各實驗合計使用次數排序。reward：產生新的 Pareto 點得 1，留下但被支配得 0.3。</p>
       <div class="table-wrap"><table id="ops"></table></div>
     </section>
-
-    <section class="card">
-      <h2>演化前緣上的點</h2>
-      <div class="table-wrap"><table id="d-points"></table></div>
-    </section>
   </div>
 </main>
 
 <div id="tip" class="tip" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<button type="button" id="to-top" class="to-top" title="回到頂端">↑ 頂端</button>
+<div id="help" class="help" hidden>
+  <div class="help-card card" role="dialog" aria-label="使用說明">
+    <button type="button" class="close" aria-label="關閉">✕</button>
+    <h2>使用說明</h2>
+    <h3>聚焦一個 benchmark</h3>
+    <p>在任何一步點進某個 benchmark，它就會被「聚焦」（上方的 🔎 標籤）。之後按上面三個步驟的分頁，都會直接打開這個 benchmark 在那一步的資訊；按 ✕ 取消。你的設定（勾選的實驗、顯示方式、對數軸等）會記在這台電腦的瀏覽器裡。</p>
+    <h3>鍵盤快捷鍵</h3>
+    <table class="keys"><tbody>
+      <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>切換三個步驟（帶著聚焦的 benchmark）</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>上一題／下一題</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>回到這一步的總覽</td></tr>
+      <tr><td><kbd>/</kbd></td><td>篩選表格</td></tr>
+      <tr><td><kbd>J</kbd></td><td>跳到某個 benchmark</td></tr>
+      <tr><td><kbd>+</kbd> <kbd>-</kbd> <kbd>R</kbd></td><td>Pareto 圖放大、縮小、重設</td></tr>
+      <tr><td><kbd>空白鍵</kbd></td><td>播放／暫停演化過程</td></tr>
+      <tr><td><kbd>?</kbd></td><td>打開／關閉這個說明</td></tr>
+    </tbody></table>
+    <h3>Pareto 圖</h3>
+    <p>滾輪縮放（以滑鼠位置為中心），拖曳平移；按住 <kbd>Shift</kbd> 拖曳或把「拖曳」改成框選，可以框一塊放大；雙擊重設。點圖例可以隱藏某條線；「聚焦」讓其他實驗變淡並把視窗對準該實驗。「演化過程」一次只開一個實驗，可以拖曳代數或按播放，看前緣怎麼一代一代往左下推。</p>
+  </div>
+</div>
 <script>
   // Page scripts, in load order. A new step adds its file here (e.g. 'step3.js').
   (() => {
