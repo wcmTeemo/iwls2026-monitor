@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>IWLS 2026 重現：演化結果監測</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1><a href="#" class="home">IWLS 2026 重現：第 7 頁演化結果監測</a></h1>
+  <p class="sub">資料更新：<span id="updated">載入中…</span>　·　頁面每 5 分鐘自動檢查新資料</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>顯示哪些實驗</h2>
+    <div id="exp-toggles" class="toggles"></div>
+  </section>
+
+  <!-- ===== Overview ===== -->
+  <div id="view-overview" class="view">
+    <section class="card">
+      <h2>各實驗總覽</h2>
+      <p class="sub">分數＝固定 VBS 分數：對官方 VBS 前緣的每個 level 計分，每個 level 上限 100，再取 100 個 benchmark 的平均。「不設上限」讓超過 VBS 的 level 可以高於 100。</p>
+      <div class="table-wrap"><table id="overview"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>所有 benchmark</h2>
+      <p class="sub">點表頭排序，<b>點一列進入該 benchmark 的分析</b>。數字是演化後的分數；粗體加 ↑ 表示有 level 超過 VBS。</p>
+      <input id="filter" type="search" placeholder="篩選（例如 ex243、FP16）">
+      <div class="table-wrap tall"><table id="cases"></table></div>
+    </section>
+  </div>
+
+  <!-- ===== Single benchmark ===== -->
+  <div id="view-bench" class="view" hidden>
+    <section class="card">
+      <div class="detail-head">
+        <div class="nav">
+          <a href="#" class="btn">← 回總覽</a>
+          <select id="case-select" aria-label="選擇 benchmark"></select>
+        </div>
+        <div class="nav">
+          <button id="prev" type="button">← 上一題</button>
+          <button id="next" type="button">下一題 →</button>
+        </div>
+      </div>
+      <h2 id="d-title" class="big">—</h2>
+      <p class="sub" id="d-sub"></p>
+      <div class="table-wrap"><table id="d-scores"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Pareto 前緣（level × AND 數）</h2>
+      <p class="sub">越靠左下越好。實線＝演化後的前緣，虛線＝同色實驗的初始池前緣。滑鼠移到點上會顯示種子和最後套用的指令。</p>
+      <div class="controls">
+        <label><input type="checkbox" id="show-pool" checked> 顯示初始池前緣</label>
+        <label><input type="checkbox" id="log-y" checked> AND 數用對數軸</label>
+      </div>
+      <div id="pareto" class="chart"></div>
+      <div id="pareto-legend" class="legend"></div>
+    </section>
+
+    <section class="two">
+      <div class="card">
+        <h2>分數隨代數變化</h2>
+        <p class="sub">第 0 代是初始池。第 6 輪是從第 5 輪接著跑的，代數從第 5 輪算起。</p>
+        <div id="history" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2>前緣的點來自哪類種子</h2>
+        <p class="sub">每個前緣點往回追到它最初的種子類別。</p>
+        <div class="controls">
+          <label><input type="radio" name="cstage" value="evolved" checked> 演化後的前緣</label>
+          <label><input type="radio" name="cstage" value="pool"> 初始池的前緣</label>
+        </div>
+        <div id="contrib"></div>
+        <div id="contrib-legend" class="legend"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>ABC 指令（UCB1 的統計）</h2>
+      <p class="sub">每格是「使用次數（平均 reward）」，依各實驗合計使用次數排序。reward：產生新的 Pareto 點得 1，留下但被支配得 0.3。</p>
+      <div class="table-wrap"><table id="ops"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>演化前緣上的點</h2>
+      <div class="table-wrap"><table id="d-points"></table></div>
+    </section>
+  </div>
+</main>
+
+<div id="tip" class="tip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
