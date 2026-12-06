@@ -88,8 +88,8 @@ tr.g td:first-child { padding-left: 22px; }
 #bg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
 header, main { position: relative; z-index: 1; }
 body.fx .card, body.fx nav.steps a {
-  background: color-mix(in srgb, var(--panel) 80%, transparent);
-  -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%);
+  background: color-mix(in srgb, var(--panel) 76%, transparent);
+  -webkit-backdrop-filter: blur(3px) saturate(130%); backdrop-filter: blur(3px) saturate(130%);
 }
 body.fx th { background: color-mix(in srgb, var(--panel) 96%, transparent); }
 body.fx .card { box-shadow: 0 8px 30px rgba(0, 0, 0, .12); transition: transform .2s ease, box-shadow .2s ease; }
