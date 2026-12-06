@@ -17,6 +17,7 @@ https://wcmteemo.github.io/iwls2026-monitor/
 
 - `index.html`、`style.css`、`app.js` 的共用部分（分頁、路由、工具函式 `$`、`esc`、`fmt`、`frame`、`stepPath`、`pareto`）誰都能改。
 - **`data/evo/` 和 `data/pools/` 由 wcmTeemo 的腳本自動產生，會整個覆蓋，不要手改。**
+- 背景特效在 `bg.js`：每一步一種風格（1 水池氣泡、2 AND 閘網路、3 星空曲速），跟著分頁切換；右下角按鈕可關閉。要換第三步的風格，改 `bg.js` 的 `STYLES.step3`（照現有風格的 `init`／`frame`／`click` 寫法）。內容卡片是半透明加模糊，背景不要搶過資料的可讀性。
 - 第三步的標題（分頁上的「第三步／待更新」和 `#view-step3` 的標題）請改成你的主題名稱。
 
 `data/pools/` 的格式：`pools.json`（每版一筆：`id`、`name`、`seeds`、`by_class`、`cases_covered`、`score`、`rounds`）、`cases.json`（每版每題：`seeds`、`score`、`by_class`）、`fronts.json`（`{pool, case, class, level, ands}`，`class = "All"` 是整個池子的前緣）。

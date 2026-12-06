@@ -159,7 +159,7 @@
 <script>
   // Page scripts, in load order. A new step adds its file here (e.g. 'step3.js').
   (() => {
-    const PAGE_SCRIPTS = ['app.js', 'pools.js'];
+    const PAGE_SCRIPTS = ['app.js', 'pools.js', 'bg.js'];
     const v = Date.now();
     document.write(PAGE_SCRIPTS.map((f) => `<script src="${f}?v=${v}"><\/script>`).join(''));
   })();
