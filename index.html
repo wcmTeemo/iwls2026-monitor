@@ -9,12 +9,70 @@
 </head>
 <body>
 <header>
-  <h1><a href="#" class="home">IWLS 2026 重現：第 7 頁演化結果監測</a></h1>
+  <h1><a href="#" class="home">IWLS 2026 重現：監測網頁</a></h1>
+  <nav class="steps" aria-label="三個步驟">
+    <a href="#step=pools" data-step="pools"><span class="num">1</span>輸入池<small>AIG 種子池各版本</small></a>
+    <a href="#step=evo" data-step="evo"><span class="num">2</span>演化優化<small>第 7 頁：各輪演化結果</small></a>
+    <a href="#step=step3" data-step="step3"><span class="num">3</span>第三步<small>待更新</small></a>
+  </nav>
   <p class="sub">資料更新：<span id="updated">載入中…</span>　·　頁面每 5 分鐘自動檢查新資料</p>
 </header>
 
 <main>
-  <section class="card">
+  <!-- ===== Step 1: input pools (pools.js) ===== -->
+  <div id="view-pools" class="view" hidden>
+    <section class="card">
+      <h2>第一步：輸入池</h2>
+      <p class="lede">同學整理 AIG 種子池，每一版叫 <code>aigs_vN</code>（第 N 版）。我們在第 N 版上再加入從 truth table 全域重新合成的種子，叫 <code>aigs_vNg</code>（g ＝ Global resynth）。第二步的演化從 g 版出發。</p>
+      <div id="class-legend" class="legend"></div>
+    </section>
+    <section class="card">
+      <h2>各版本</h2>
+      <p class="sub">種子數是過濾後真正拿來演化的數量（排除含 VBS 資訊的檔案、跟 Truth table 結構相同的重複檔）。初始池分數＝只用池子裡現成的 AIG、不演化時的固定 VBS 分數。</p>
+      <div class="table-wrap"><table id="pool-table"></table></div>
+    </section>
+    <section class="card">
+      <h2>各 benchmark 的初始池分數</h2>
+      <p class="sub">勾選要比較的版本；點表頭排序，點一列看該 benchmark 在各版本的 Pareto 前緣。</p>
+      <div id="pool-toggles" class="toggles"></div>
+      <input id="pool-filter" type="search" placeholder="篩選（例如 ex243、FP16）">
+      <div class="table-wrap tall"><table id="pool-cases"></table></div>
+    </section>
+  </div>
+
+  <div id="view-pool-case" class="view" hidden>
+    <section class="card">
+      <div class="detail-head">
+        <div class="nav"><a href="#step=pools" class="btn">← 回輸入池</a></div>
+        <div class="nav">
+          <button id="pool-prev" type="button">← 上一題</button>
+          <button id="pool-next" type="button">下一題 →</button>
+        </div>
+      </div>
+      <h2 id="pc-title" class="big">—</h2>
+      <p class="sub" id="pc-sub"></p>
+      <div class="table-wrap"><table id="pc-table"></table></div>
+    </section>
+    <section class="card">
+      <h2>各版本初始池的 Pareto 前緣</h2>
+      <p class="sub">越靠左下越好。黑線是官方 VBS。</p>
+      <div class="controls"><label><input type="checkbox" id="pc-log" checked> AND 數用對數軸</label></div>
+      <div id="pc-chart" class="chart"></div>
+      <div id="pc-legend" class="legend"></div>
+    </section>
+  </div>
+
+  <!-- ===== Step 3: placeholder for a teammate ===== -->
+  <div id="view-step3" class="view" hidden>
+    <section class="card">
+      <h2>第三步（待更新）</h2>
+      <p class="lede">這一頁由負責第三步的隊友更新。</p>
+      <div id="step3-content"></div>
+    </section>
+  </div>
+
+  <!-- ===== Step 2: evolution (app.js) ===== -->
+  <section class="card" id="evo-toggles">
     <h2>顯示哪些實驗</h2>
     <div id="exp-toggles" class="toggles"></div>
   </section>
@@ -40,7 +98,7 @@
     <section class="card">
       <div class="detail-head">
         <div class="nav">
-          <a href="#" class="btn">← 回總覽</a>
+          <a href="#step=evo" class="btn">← 回總覽</a>
           <select id="case-select" aria-label="選擇 benchmark"></select>
         </div>
         <div class="nav">
@@ -97,5 +155,6 @@
 
 <div id="tip" class="tip" hidden></div>
 <script src="app.js"></script>
+<script src="pools.js"></script>
 </body>
 </html>

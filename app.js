@@ -61,6 +61,18 @@ function buildToggles() {
 
 // Route: '#case=exNNN' shows that benchmark, anything else the overview.
 function route() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const step = p.get('step') || (p.get('case') ? 'evo' : 'pools');
+  document.querySelectorAll('nav.steps a').forEach((a) => a.classList.toggle('on', a.dataset.step === step));
+  for (const id of ['view-pools', 'view-pool-case', 'view-step3', 'view-overview', 'view-bench', 'evo-toggles']) $(id).hidden = true;
+  if (step === 'pools') { if (window.POOLS) POOLS.route(p.get('case')); document.title = 'IWLS 2026 重現：輸入池'; return; }
+  if (step === 'step3') { $('view-step3').hidden = false; document.title = 'IWLS 2026 重現：第三步'; return; }
+  $('evo-toggles').hidden = false;
+  routeEvo();
+}
+
+function routeEvo() {
+  if (!S.meta) return;  // data/evo not loaded yet; load() routes again
   const h = new URLSearchParams(location.hash.slice(1)).get('case');
   S.sel = caseList().includes(h) ? h : null;
   $('view-overview').hidden = !!S.sel;
@@ -153,7 +165,7 @@ $('case-select').addEventListener('change', (ev) => select(ev.target.value));
 document.querySelectorAll('input[name=cstage]').forEach((el) =>
   el.addEventListener('change', (ev) => { S.cstage = ev.target.value; renderContrib(S.sel); }));
 
-function select(c) { location.hash = `case=${c}`; }
+function select(c) { location.hash = `step=evo&case=${c}`; }
 function step(d) {
   const list = caseList(), i = list.indexOf(S.sel);
   select(list[(i + d + list.length) % list.length]);
