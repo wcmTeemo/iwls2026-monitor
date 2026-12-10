@@ -51,6 +51,7 @@ async function load() {
   const first = !S.meta;
   Object.assign(S, { meta, cases, fronts, history, ops, contrib, classScores });
   S.classMap = new Map(classScores.map((r) => [`${r.exp}|${r.case}|${r.class}`, r]));
+  CATS.add(cases);
   if (first) {
     const saved = store.get('shown', null);
     exps().forEach((e) => { if (!saved || saved.includes(e.id)) S.shown.add(e.id); });
@@ -86,6 +87,54 @@ function showUpdated() {
   $('updated').textContent = S.meta.updated + ago;
 }
 setInterval(showUpdated, 60 * 1000);
+
+// ---------- benchmark-category filter (shared by steps 1 and 2) ----------
+// The header bar lets the reader keep only some benchmark categories
+// (Integer arithmetic, FP16 unary, ...). Overview tables, averages and
+// benchmark lists of steps 1 and 2 then use only those benchmarks; the view
+// of a single benchmark is never filtered. Each step registers its
+// (case -> category) pairs with CATS.add(); the choice is kept in
+// localStorage ('cats': null = all categories).
+const CATS = {
+  of: new Map(),             // case -> category
+  sel: null,                 // Set of shown categories; null = all
+  add(rows) {
+    let added = false;
+    for (const r of rows) if (r.case && r.category && !this.of.has(r.case)) { this.of.set(r.case, r.category); added = true; }
+    if (added) this.build();
+  },
+  list() { return [...new Set(this.of.values())].sort(); },
+  all() { return this.sel === null || this.list().every((k) => this.sel.has(k)); },
+  ok(c) { return this.sel === null || this.sel.has(this.of.get(c)); },
+  shownCases() { return [...this.of.keys()].filter((c) => this.ok(c)); },
+  set(sel) {
+    this.sel = sel;
+    store.set('cats', sel === null ? null : [...sel]);
+    this.build();
+    route();
+  },
+  build() {
+    const saved = store.get('cats', null);
+    if (this.sel === null && saved) this.sel = new Set(saved);
+    const ks = this.list();
+    const n = (k) => [...this.of.values()].filter((v) => v === k).length;
+    $('cat-boxes').innerHTML = ks.map((k) =>
+      `<label><input type="checkbox" value="${esc(k)}" ${this.sel === null || this.sel.has(k) ? 'checked' : ''}>${esc(k)} <small class="muted">${n(k)}</small></label>`).join('');
+    const m = this.shownCases().length;
+    $('cat-note').innerHTML = this.all() ? `全部 ${this.of.size} 題`
+      : m ? `<b>只算 ${m} / ${this.of.size} 題</b>：第 1、2 步的平均分數與表格只用這些題` : '<b>沒有選任何類別</b>';
+    $('cat-filter').classList.toggle('filtered', !this.all());
+  },
+};
+$('cat-boxes').addEventListener('change', () => {
+  const on = new Set([...$('cat-boxes').querySelectorAll('input:checked')].map((i) => i.value));
+  CATS.set(on.size === CATS.list().length ? null : on);
+});
+$('cat-filter').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-cats]');
+  if (b) CATS.set(b.dataset.cats === 'all' ? null : new Set());
+});
+window.CATS = CATS;
 
 function caseList() { return [...new Set(S.cases.map((r) => r.case))].sort(); }
 function catOf(c) { return S.cases.find((r) => r.case === c)?.category ?? ''; }
@@ -176,6 +225,7 @@ function route() {
   document.querySelectorAll('nav.steps a').forEach((a) => a.classList.toggle('on', a.dataset.step === step));
   document.body.dataset.step = step;
   for (const id of ['view-pools', 'view-pool-case', 'view-step3', 'view-overview', 'view-bench', 'evo-toggles']) $(id).hidden = true;
+  $('cat-filter').hidden = step === 'step3';
   renderFocusBar(step);
   $('to-evo').href = stepHref('evo');
   if (step === 'pools') { if (window.POOLS) POOLS.route(c); document.title = `${c ? c + '｜' : ''}IWLS 2026 重現：輸入池`; return; }
@@ -241,7 +291,7 @@ function buildOverviewControls() {
   });
 }
 
-function rowsOf(exp) { return S.cases.filter((r) => r.exp === exp); }
+function rowsOf(exp) { return S.cases.filter((r) => r.exp === exp && CATS.ok(r.case)); }
 
 function renderKpis() {
   const F = expOf(S.focusExp), B = expOf(S.baseExp);
@@ -286,7 +336,7 @@ function renderOverview() {
       <td>${fmt(mean(rs.map((r) => r.score_evolved_raw ?? r.score_evolved)))}</td><td>${beyond}</td>
       <td>${fmt(mean(rs.map((r) => r.generations ?? 0)), 1)}</td></tr>`;
   });
-  const nthu = new Map(S.cases.map((r) => [r.case, r.score_nthu_official]));
+  const nthu = new Map(S.cases.filter((r) => CATS.ok(r.case)).map((r) => [r.case, r.score_nthu_official]));
   rows.push(`<tr class="muted"><td>NTHU/CUHK 正式提交（參考）</td><td>${nthu.size}</td><td></td><td></td><td>${fmt(mean([...nthu.values()].filter((v) => v !== undefined)))}</td><td></td><td></td><td></td><td></td></tr>`);
   $('overview').innerHTML = head + '<tbody>' + rows.join('') + '</tbody>';
 }
@@ -325,7 +375,7 @@ function heat(v, kind, span = 30) {
 function classShares(exp) {
   const pts = { pool: {}, evolved: {} }, front = { pool: new Map(), evolved: new Map() };
   for (const r of S.contrib) {
-    if (r.exp !== exp || !pts[r.stage]) continue;
+    if (r.exp !== exp || !pts[r.stage] || !CATS.ok(r.case)) continue;
     pts[r.stage][r.method] = (pts[r.stage][r.method] || 0) + r.points;
     front[r.stage].set(r.case, r.front);
   }
@@ -353,7 +403,7 @@ function renderClassTable() {
   const body = ex.map((e) => {
     const n = rowsOf(e.id).length;
     const cells = CLASSES.map((k) => {
-      const rs = S.classScores.filter((r) => r.exp === e.id && r.class === k);
+      const rs = S.classScores.filter((r) => r.exp === e.id && r.class === k && CATS.ok(r.case));
       if (!rs.length) return '<td class="muted grp">—</td><td class="muted">—</td><td class="muted">—</td>';
       const p = rs.reduce((a, r) => a + r.pool, 0) / n, v = rs.reduce((a, r) => a + r.evolved, 0) / n;
       const tip = esc(`<b>${e.label}｜${k}</b><br>${rs.length} / ${n} 題有這類種子<br>初始池 ${fmt(p)}，演化後前緣貢獻 ${fmt(v)}`);
@@ -391,6 +441,7 @@ function renderClassShare() {
 function caseRows() {
   const by = new Map();
   for (const r of S.cases) {
+    if (!CATS.ok(r.case)) continue;
     if (!by.has(r.case)) by.set(r.case, { case: r.case, category: r.category, nthu: r.score_nthu_official });
     by.get(r.case)[r.exp] = r;
   }
@@ -509,7 +560,8 @@ document.querySelectorAll('input[name=cstage]').forEach((el) =>
 
 function select(c) { location.hash = `step=evo&case=${c}`; }
 function step(d) {
-  const list = caseList(), i = list.indexOf(S.sel);
+  const shown = caseList().filter((c) => CATS.ok(c));
+  const list = shown.includes(S.sel) ? shown : caseList(), i = list.indexOf(S.sel);
   select(list[(i + d + list.length) % list.length]);
 }
 

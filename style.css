@@ -104,6 +104,12 @@ body.fx nav.steps a:hover { transform: translateY(-2px); }
 /* ---------- focus bar (shared by the three steps) ---------- */
 .focusbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; }
 .focusbar .spacer { flex: 1; }
+.catbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 8px; padding: 6px 10px;
+          font-size: 13px; border: 1px solid var(--grid); border-radius: 8px; }
+.catbar[hidden] { display: none; }
+.catbar .k { font-weight: 600; }
+.catbar.filtered { border-color: var(--accent); }
+.catbar.filtered #cat-note b { color: var(--accent); }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 999px;
         background: var(--hi); border: 1px solid var(--accent); }
 .chip[hidden] { display: none; }

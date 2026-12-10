@@ -29,6 +29,12 @@
     <button type="button" id="copy-link" title="複製目前畫面的連結（含選的 benchmark）">🔗 複製連結</button>
     <button type="button" id="help-btn" title="鍵盤快捷鍵與使用說明（按 ?）">？ 說明</button>
   </div>
+  <div id="cat-filter" class="catbar" hidden>
+    <span class="k">benchmark 類別</span>
+    <span id="cat-boxes" class="toggles"></span>
+    <span class="mini"><button type="button" data-cats="all">全選</button><button type="button" data-cats="none">取消全選</button></span>
+    <span id="cat-note" class="muted"></span>
+  </div>
   <p class="sub">資料更新：<span id="updated">載入中…</span>　·　頁面每 5 分鐘自動檢查新資料</p>
 </header>
 

@@ -30,6 +30,7 @@ const POOLS = (() => {
           return r.json();
         })));
     Object.assign(P, { meta, pools, cases, fronts });
+    if (window.CATS) CATS.add(cases);
     if (!P.loaded) {
       pools.forEach((p) => { if (DEFAULT.includes(p.id)) P.shown.add(p.id); });
       buildStatic();
@@ -83,17 +84,32 @@ const POOLS = (() => {
       `<span style="width:${100 * byClass[c] / total}%;background:${col}" data-tip="${esc(`${c}：${byClass[c].toLocaleString()} 個（${fmt(100 * byClass[c] / total, 0)}%）`)}"></span>`).join('') + '</div>';
   }
 
+  // A version's numbers over the benchmarks of the shown categories (CATS in
+  // app.js); with all categories the published totals are used unchanged.
+  // Score: mean over the shown benchmarks, a benchmark without seeds counts 0.
+  function poolStats(p) {
+    if (!window.CATS || CATS.all()) return p;
+    const keep = new Set(CATS.shownCases());
+    const rs = P.cases.filter((r) => r.pool === p.id && keep.has(r.case));
+    const byClass = {};
+    for (const r of rs) for (const [k, v] of Object.entries(r.by_class || {})) byClass[k] = (byClass[k] || 0) + v.seeds;
+    return { ...p, seeds: rs.reduce((a, r) => a + r.seeds, 0), by_class: byClass,
+             cases_covered: rs.filter((r) => r.seeds > 0).length,
+             score: keep.size ? rs.reduce((a, r) => a + r.score, 0) / keep.size : NaN };
+  }
+
   function renderTable() {
-    const maxScore = Math.max(...P.pools.map((p) => p.score));
+    const stats = P.pools.map(poolStats);
+    const maxScore = Math.max(...stats.map((p) => p.score || 0)) || 1;
     const head = '<thead><tr><th>版本</th><th class="l">資料夾</th><th class="l">內容</th><th>種子數</th><th class="l">種子類別組成</th><th>涵蓋題數</th><th>初始池分數</th><th class="l">用在</th></tr></thead>';
-    const body = P.pools.map((p) => `<tr class="${p.base !== '—' ? 'g' : ''}">
+    const body = stats.map((p) => `<tr class="${p.base !== '—' ? 'g' : ''}">
       <td><span class="sw" style="background:${COLOR[p.id] || '#bbb'}"></span>${esc(p.name)}</td>
       <td class="l"><code>${p.id}</code></td>
       <td class="l" style="white-space:normal;min-width:260px">${esc(p.adds)}</td>
       <td>${p.seeds.toLocaleString()}</td>
-      <td class="l">${classBar(p.by_class, p.seeds)}</td>
+      <td class="l">${p.seeds ? classBar(p.by_class, p.seeds) : ''}</td>
       <td>${p.cases_covered}</td>
-      <td><b>${fmt(p.score)}</b><span class="scorebar" style="width:${60 * p.score / maxScore}px"></span></td>
+      <td><b>${fmt(p.score)}</b><span class="scorebar" style="width:${60 * (p.score || 0) / maxScore}px"></span></td>
       <td class="l">${esc(p.rounds)}</td></tr>`).join('');
     $('pool-table').innerHTML = head + '<tbody>' + body + '</tbody>';
   }
@@ -111,7 +127,8 @@ const POOLS = (() => {
       ...shown().map((p) => ({ key: p.id, label: p.id, color: COLOR[p.id], val: (r) => r[p.id]?.score })),
     ];
     const f = P.filter.toLowerCase();
-    const rows = [...by.values()].filter((r) => !f || r.case.includes(f) || r.category.toLowerCase().includes(f));
+    const rows = [...by.values()].filter((r) => (!window.CATS || CATS.ok(r.case))
+      && (!f || r.case.includes(f) || r.category.toLowerCase().includes(f)));
     const col = cols.find((c) => c.key === P.sortKey) || cols[0];
     rows.sort((a, b) => {
       const x = col.val(a), y = col.val(b);

@@ -18,6 +18,7 @@ https://wcmteemo.github.io/iwls2026-monitor/
 - `index.html`、`style.css`、`app.js` 的共用部分（分頁、路由、工具函式 `$`、`esc`、`fmt`、`sgn`、`heat`、`toast`、`frame`、`stepPath`、`pareto`）誰都能改。
 - **聚焦的 benchmark**（三步共用）：任何一步點進某個 benchmark，它就被聚焦（頂端 🔎 標籤），三個分頁的連結都會帶上 `&case=`，直接打開該題在那一步的檢視；按 ✕ 取消。第三步可用 `FOCUS.get()` 讀目前的題目，或監聽 `window` 的 `iwls:focus` 事件。頂端還有跳題輸入框、最近看過、複製連結、說明（`?`）。
 - 鍵盤快捷鍵在 `app.js` 最後（`1`/`2`/`3` 換步驟、`←`/`→` 換題、`Esc` 回總覽、`/` 篩選、`J` 跳題；換題是去點畫面上看得到的 `#prev`/`#next`/`#pool-prev`/`#pool-next`，第三步要支援換題，就把你的按鈕 id 加進那兩份清單）。使用者設定存在 `localStorage`（前綴 `iwls-monitor:`）。
+- **benchmark 類別篩選**（頁首，第 1、2 步共用）：`app.js` 的 `CATS`。各步用 `CATS.add(rows)` 登記（case, category），用 `CATS.ok(case)` 決定要不要算進總表和平均；單一 benchmark 的檢視不受影響。第三步要跟著篩選就用同一組函式（並把 `route()` 裡隱藏 `#cat-filter` 的條件改掉）。
 - **`data/evo/` 和 `data/pools/` 由 wcmTeemo 的腳本自動產生，會整個覆蓋，不要手改。**
 - 背景特效在 `bg.js`：每一步一種風格（1 錦鯉池：每條魚是一顆種子、顏色＝種子類別，卡通漣漪；2 AND 閘網路；3 星空曲速），跟著分頁切換；右下角按鈕可開關，**預設關閉**（使用者打開過才會記住）。要換第三步的風格，改 `bg.js` 的 `STYLES.step3`（照現有風格的 `init`／`frame`／`click` 寫法）。內容卡片是半透明加模糊，背景不要搶過資料的可讀性。
 - 第三步的標題（分頁上的「第三步／待更新」和 `#view-step3` 的標題）請改成你的主題名稱。
