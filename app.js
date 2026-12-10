@@ -465,11 +465,12 @@ function cellValue(row, exp) {
   if (S.metric === 'pool') return pool;
   if (S.metric === 'gain') return (evo === undefined || pool === undefined) ? undefined : evo - pool;
   if (S.metric === 'vsbase') { const b = ev(S.baseExp); return (evo === undefined || b === undefined) ? undefined : evo - b; }
+  if (S.metric === 'vsnthu') return (evo === undefined || row.nthu === undefined || row.nthu === null) ? undefined : evo - row.nthu;
   return evo;
 }
 
 function renderCases() {
-  const isDiff = S.metric === 'gain' || S.metric === 'vsbase';
+  const isDiff = S.metric === 'gain' || S.metric === 'vsbase' || S.metric === 'vsnthu';
   const cols = [
     { key: 'case', label: 'benchmark', cls: 'l', val: (r) => r.case },
     { key: 'category', label: '類別', cls: 'l', val: (r) => r.category },
@@ -513,10 +514,14 @@ function renderCases() {
     return `<td class="${beyond ? 'beyond' : ''}${k}" style="${heat(v, 'score')}" data-tip="${esc(tip)}">${fmt(v)}${beyond ? '↑' : ''}${x.status === 'running' ? ' ⏳' : ''}</td>`;
   }).join('') + '</tr>').join('');
   $('cases').innerHTML = head + avg + '<tbody>' + (body || `<tr><td colspan="${cols.length}" class="empty">沒有符合「${esc(S.filter)}」的 benchmark</td></tr>`) + '</tbody>';
-  const what = { evolved: '演化後分數', pool: '初始池分數', gain: '演化進步', vsbase: `與 ${short(expOf(S.baseExp).label)} 的差` }[S.metric];
+  const what = { evolved: '演化後分數', pool: '初始池分數', gain: '演化進步', vsbase: `與 ${short(expOf(S.baseExp).label)} 的差`, vsnthu: '與 NTHU/CUHK 隊正式分數的差' }[S.metric];
   $('cases-legend').innerHTML = `<span>目前：<b>${what}</b>｜${S.cls === 'All' ? '全部種子' : `只算 ${esc(S.cls)} 的點`}</span>`
     + (isDiff ? '<span><span class="sw" style="background:var(--pos)"></span>變好</span><span><span class="sw" style="background:var(--neg)"></span>變差</span>'
       : '<span class="ramp"></span><span>0 → 100</span>')
+    + (S.metric === 'vsnthu' ? '<span>贏過 NTHU/CUHK 的題數：' + shownExps().map((e) => {
+      const vs = rows.map((r) => cellValue(r, e.id)).filter((v) => v !== undefined);
+      return `<span class="sw" style="background:${e.color}"></span>${esc(short(e.label))} ${vs.filter((v) => v > 0.005).length} / ${vs.length}`;
+    }).join('　') + '</span>' : '')
     + `<span>顯示 ${rows.length} / ${allRows.length} 題</span><span>⏳ 還在跑</span>`;
 }
 
