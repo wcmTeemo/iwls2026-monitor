@@ -828,7 +828,8 @@ async function renderPareto(c) {
     for (const p of g.pts) {
       if (!inView(p.level, p.ands)) continue;
       const tip = `<b>${esc(g.label)}</b><br>level ${p.level}，AND ${p.ands.toLocaleString()}`
-        + (p.method ? `<br>種子：${esc(p.method)}` : '') + (p.last_ops ? `<br>最後的指令：${esc(p.last_ops)}` : '');
+        + (p.method ? `<br>種子：${esc(p.method)}` : '') + (p.last_ops ? `<br>最後的指令：${esc(p.last_ops)}` : '')
+        + (p.source ? `<br>來源：${esc(p.source)}` : '');
       body += `<circle cx="${cx(p.level)}" cy="${cy(p.ands)}" r="${r}" fill="${g.color}" style="stroke:var(--panel)" stroke-width="1" data-tip="${esc(tip)}"/>`;
     }
   }
