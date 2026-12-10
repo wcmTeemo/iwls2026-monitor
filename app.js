@@ -15,6 +15,7 @@ const S = {
   cstage: 'evolved', shown: new Set(), sortKey: 'case', sortDir: 1, sel: null, filter: '',
   showPool: store.get('showPool', true), logY: store.get('logY', true),
   metric: store.get('metric', 'evolved'), cls: store.get('cls', 'All'),
+  ctab: store.get('ctab', 'share'),  // seed-class table: 'share' of front points (%) or 'score'
   focusExp: store.get('focusExp', null), baseExp: store.get('baseExp', null),
   // Pareto chart: zoom window in data units (null = fit), hidden series, focus, process view.
   zoom: null, zoomCase: null, hide: new Set(), focusFront: '', dragMode: store.get('dragMode', 'pan'),
@@ -229,6 +230,15 @@ function buildOverviewControls() {
     $('class-seg').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.cls === S.cls));
     renderCases();
   });
+  $('ctab-seg').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === S.ctab));
+  $('ctab-seg').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-v]');
+    if (!b) return;
+    S.ctab = b.dataset.v;
+    store.set('ctab', S.ctab);
+    $('ctab-seg').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === S.ctab));
+    renderClassTable();
+  });
 }
 
 function rowsOf(exp) { return S.cases.filter((r) => r.exp === exp); }
@@ -309,7 +319,32 @@ function heat(v, kind, span = 30) {
   return `background:color-mix(in srgb, ${v > 0 ? 'var(--pos)' : 'var(--neg)'} ${a}%, transparent)`;
 }
 
+// Share of Pareto-front points per seed class, pooled over all benchmarks:
+// sum of the class's credit (a point made from several classes is split) over
+// the total number of front points. Returns {pool, evolved} in %, plus counts.
+function classShares(exp) {
+  const pts = { pool: {}, evolved: {} }, front = { pool: new Map(), evolved: new Map() };
+  for (const r of S.contrib) {
+    if (r.exp !== exp || !pts[r.stage]) continue;
+    pts[r.stage][r.method] = (pts[r.stage][r.method] || 0) + r.points;
+    front[r.stage].set(r.case, r.front);
+  }
+  const tot = (st) => [...front[st].values()].reduce((a, b) => a + b, 0);
+  const T = { pool: tot('pool'), evolved: tot('evolved') };
+  const out = {};
+  for (const k of CLASSES) {
+    out[k] = {
+      pool: T.pool ? 100 * (pts.pool[k] || 0) / T.pool : null,
+      evolved: T.evolved ? 100 * (pts.evolved[k] || 0) / T.evolved : null,
+      nPool: pts.pool[k] || 0, nEvolved: pts.evolved[k] || 0,
+    };
+  }
+  out.total = T;
+  return out;
+}
+
 function renderClassTable() {
+  if (S.ctab === 'share') { renderClassShare(); return; }
   if (!S.classScores.length) { $('class-table').innerHTML = '<tbody><tr><td class="muted">這份資料還沒有分類分數</td></tr></tbody>'; return; }
   const ex = shownExps();
   const head = '<thead><tr><th rowspan="2">實驗</th>' + CLASSES.map((k) =>
@@ -325,6 +360,29 @@ function renderClassTable() {
       return `<td class="grp" style="${heat(p, 'score')}" data-tip="${tip}">${fmt(p)}</td><td style="${heat(v, 'score')}" data-tip="${tip}"><b>${fmt(v)}</b></td><td style="${heat(v - p, 'diff', 10)}">${sgn(v - p)}</td>`;
     }).join('');
     return `<tr><td><span class="sw" style="background:${e.color}"></span>${esc(short(e.label))}</td>${cells}</tr>`;
+  }).join('');
+  $('class-table').innerHTML = head + '<tbody>' + body + '</tbody>';
+}
+
+function renderClassShare() {
+  if (!S.contrib.length) { $('class-table').innerHTML = '<tbody><tr><td class="muted">這份資料還沒有前緣來源</td></tr></tbody>'; return; }
+  const ex = shownExps();
+  const pc = (v) => (v === null ? '—' : `${v.toFixed(1)}%`);
+  const head = '<thead><tr><th rowspan="2">實驗</th><th rowspan="2">前緣點數<br>初始池 → 演化後</th>' + CLASSES.map((k) =>
+    `<th colspan="3" class="grp"><span class="sw" style="background:${mcolor(k)}"></span>${esc(k)}</th>`).join('') + '</tr><tr>'
+    + CLASSES.map(() => '<th>初始池</th><th>演化後</th><th>差</th>').join('') + '</tr></thead>';
+  const body = ex.map((e) => {
+    const sh = classShares(e.id);
+    const cells = CLASSES.map((k) => {
+      const c = sh[k];
+      if (c.pool === null && c.evolved === null) return '<td class="muted grp">—</td><td class="muted">—</td><td class="muted">—</td>';
+      const tip = esc(`<b>${e.label}｜${k}</b><br>初始池前緣 ${fmt(c.nPool, 1)} / ${sh.total.pool} 點（${pc(c.pool)}）<br>演化後前緣 ${fmt(c.nEvolved, 1)} / ${sh.total.evolved} 點（${pc(c.evolved)}）<br>一個點由幾類種子產生時平分`);
+      const d = c.pool !== null && c.evolved !== null ? c.evolved - c.pool : null;
+      return `<td class="grp" style="${heat(c.pool, 'score')}" data-tip="${tip}">${pc(c.pool)}</td>`
+        + `<td style="${heat(c.evolved, 'score')}" data-tip="${tip}"><b>${pc(c.evolved)}</b></td>`
+        + `<td style="${d === null ? '' : heat(d, 'diff', 20)}">${d === null ? '—' : `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d).toFixed(1)}`}</td>`;
+    }).join('');
+    return `<tr><td><span class="sw" style="background:${e.color}"></span>${esc(short(e.label))}</td><td>${sh.total.pool} → ${sh.total.evolved}</td>${cells}</tr>`;
   }).join('');
   $('class-table').innerHTML = head + '<tbody>' + body + '</tbody>';
 }

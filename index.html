@@ -111,8 +111,15 @@
     </section>
 
     <section class="card">
-      <h2>各類種子的平均分數</h2>
-      <p class="sub"><b>初始池</b>＝只用該類種子（不演化）的分數。<b>演化後</b>＝演化後前緣上、往回追溯到該類種子的點所得的分數；這是該類的「前緣貢獻」，不是只用該類去演化的消融結果（被別類的點支配的點不在最終前緣上，所以可能低於初始池）。平均時沒有該類種子的 benchmark 算 0；滑鼠移到格子上可看題數。</p>
+      <h2>各類種子的貢獻</h2>
+      <div class="controls">
+        <span class="seg" id="ctab-seg" role="radiogroup" aria-label="顯示方式">
+          <button type="button" data-v="share">前緣點佔比（%）</button>
+          <button type="button" data-v="score">分數</button>
+        </span>
+      </div>
+      <p class="sub"><b>前緣點佔比</b>：所有 benchmark 的 Pareto 前緣點合起來，有幾 % 往回追溯到該類種子（一個點由幾類種子產生時平分）；<b>初始池</b>＝演化前（第 0 代）的前緣，<b>演化後</b>＝演化結束時的前緣，<b>差</b>是百分點。各類加起來是 100%（第 6 輪有少數追溯不到的點）。要看單一題目的細節，點下方表格的那一列。</p>
+      <p class="sub"><b>分數</b>：<b>初始池</b>＝只用該類種子（不演化）的分數。<b>演化後</b>＝演化後前緣上、往回追溯到該類種子的點所得的分數；這是該類的「前緣貢獻」，不是只用該類去演化的消融結果（被別類的點支配的點不在最終前緣上，所以可能低於初始池）。平均時沒有該類種子的 benchmark 算 0；滑鼠移到格子上可看題數。</p>
       <div class="table-wrap"><table id="class-table"></table></div>
     </section>
 
