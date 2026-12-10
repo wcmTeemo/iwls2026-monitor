@@ -1,12 +1,13 @@
 {
-  "default": "v3-union",
+  "default": "v6-e",
   "versions": [
     {"id":"v1","name":"V1 · Local Functional Substitution","description":"跨 AIG structural hashing、功能等價檢查、局部 cone substitution，再以 ABC 後最佳化。"},
     {"id":"v2","name":"V2 · Global Functional Choice Network","description":"建立精確功能等價類，納入補相等價，做全域最小深度擷取並排除循環 choices。"},
     {"id":"v3","name":"V3 · Timing-constrained Global Extraction","description":"以 MILP 擷取、area-flow 與 exact marginal area 更新選擇，並比較多 cone 替換、候選擴充與 ABC-only。"},
     {"id":"v4","name":"V4 · Iterative Cross-AIG Optimization","description":"在動態 choice network 中交替做 delay-directed substitution、area recovery、批次替換、ABC 與迭代 donor feedback。"},
     {"id":"focused","name":"Focused PO Recombination","description":"用單輸出替換、coordinate search、群組替換及 exact／bounded PO recombination 修補前緣的 cliff／gap。"},
-    {"id":"v5","name":"V5 · Word-level Pareto-oriented Crossover","description":"從 node-level E-class 替換擴展到具數學或功能關聯的 multi-output group crossover。選擇互補 parents，依 per-output timing／area、共享與語意分組，再用 joint structural hashing、internal pin-level grafting 與混合後最佳化擴展 Pareto 覆蓋。"}
+    {"id":"v5","name":"V5 · Word-level Pareto-oriented Crossover","description":"從 node-level E-class 替換擴展到具數學或功能關聯的 multi-output group crossover。選擇互補 parents，依 per-output timing／area、共享與語意分組，再用 joint structural hashing、internal pin-level grafting 與混合後最佳化擴展 Pareto 覆蓋。"},
+    {"id":"v6","name":"V6 · Adaptive Multi-granularity Pareto Optimization","description":"全域多 donor PO 擷取、局部 NPN cut 改寫、交錯式演化、迭代 area-flow 及有限 equality saturation。公開結果涵蓋獨立 P1 和另列的 R11 P1-new，依各實驗的實際題數比較。"}
   ],
   "experiments": [
     {"id":"v1-old","version":"v1","label":"V1 · 歷史全量","adapter":"v1","input":"Stage 2 Old","baseline":"Stage 2 Old","detail":"歷史輸入快照與後續 Stage 2 Union 不同。Runtime 為逐題實測搜尋時間。"},
@@ -24,6 +25,35 @@
     {"id":"v5-study","version":"v5","label":"V5 · P1 M7","adapter":"v5","campaign":"study","arm":"M7","input":"P1 · 獨立 Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"Word-level crossover、internal grafting 與 ABC。使用已評估的 P1 快照。"},
     {"id":"v5-abc","version":"v5","label":"V5 · P1 ABC-only M0","adapter":"v5","campaign":"study","arm":"M0","input":"P1 · 獨立 Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"P1 study 的對照組。"},
     {"id":"v5-smoke","version":"v5","label":"V5 · P1 Smoke M7","adapter":"v5","campaign":"smoke","arm":"M7","input":"P1 · 獨立 Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"兩題 smoke，逐題預算 4 秒。M7 包含 raw crossover、internal grafting 與 ABC。"},
-    {"id":"v5-smoke-abc","version":"v5","label":"V5 · P1 Smoke ABC-only M0","adapter":"v5","campaign":"smoke","arm":"M0","input":"P1 · 獨立 Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"兩題 smoke 的同 pool、同預算 ABC-only 對照。"}
+    {"id":"v5-smoke-abc","version":"v5","label":"V5 · P1 Smoke ABC-only M0","adapter":"v5","campaign":"smoke","arm":"M0","input":"P1 · 獨立 Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"兩題 smoke 的同 pool、同預算 ABC-only 對照。"},
+    {"id":"v6-e","version":"v6","label":"V6 · P1 全域 PO 擷取","adapter":"v6","pool":"P1","arm":"E","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"在同一 donor pool 選取每個 PO 的完整 cone。搭配 branch-and-bound、beam、聯合移動與 restart。","cases":["ex207","ex255","ex257","ex258","ex259","ex262","ex274","ex299"]},
+    {"id":"v6-b0","version":"v6","label":"V6 · P1 ABC-only 對照","adapter":"v6","pool":"P1","arm":"B0","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"由相同初始池出發的 stock ABC 對照。","cases":["ex207","ex255","ex257","ex258","ex259","ex262","ex274","ex299"]},
+    {"id":"v6-a","version":"v6","label":"V6 · P1 Adaptive 組合","adapter":"v6","pool":"P1","arm":"A","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"依合法 pool 的互補性和結構潛力配置全域 PO、局部改寫與 ABC。","cases":["ex255","ex258"]},
+    {"id":"v6-t0","version":"v6","label":"V6 · P1 演化 T0 · ABC-only","adapter":"v6","pool":"P1","arm":"T0","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"演化介入時機對照。所有 T 組使用相同初始池與 ABC schedules。","cases":["ex255","ex258"]},
+    {"id":"v6-t1","version":"v6","label":"V6 · P1 演化 T1 · ABC → crossover","adapter":"v6","pool":"P1","arm":"T1","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"先做 ABC 演化，再做 word crossover。","cases":["ex255","ex258"]},
+    {"id":"v6-t2","version":"v6","label":"V6 · P1 演化 T2 · crossover → ABC","adapter":"v6","pool":"P1","arm":"T2","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"先做 word crossover，再做 ABC 演化。","cases":["ex255","ex258"]},
+    {"id":"v6-t3","version":"v6","label":"V6 · P1 演化 T3 · 交錯 crossover","adapter":"v6","pool":"P1","arm":"T3","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"在同一時限內交錯 word crossover 與 ABC 演化。","cases":["ex255","ex258"]},
+    {"id":"v6-t4","version":"v6","label":"V6 · P1 演化 T4 · 交錯＋探索族群","adapter":"v6","pool":"P1","arm":"T4","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"交錯演化額外保留有限數量及存活期的非前緣候選。","cases":["ex255","ex258"]},
+    {"id":"v6-c0","version":"v6","label":"V6 · P1 Cut C0 · stock ABC rewrite","adapter":"v6","pool":"P1","arm":"C0","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"使用既有 ABC cut rewriting 的對照組。","cases":["ex255","ex257","ex258","ex259","ex262"]},
+    {"id":"v6-c1","version":"v6","label":"V6 · P1 Cut C1 · 同題 library","adapter":"v6","pool":"P1","arm":"C1","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"由同一 benchmark 的獨立 donors 建立 4-input cut library。","cases":["ex207","ex255","ex257","ex258","ex259","ex262"]},
+    {"id":"v6-c2","version":"v6","label":"V6 · P1 Cut C2 · 跨題 library","adapter":"v6","pool":"P1","arm":"C2","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"使用其他獨立 benchmark 的 4-input cut implementations。","cases":["ex255","ex258","ex262"]},
+    {"id":"v6-c3","version":"v6","label":"V6 · P1 Cut C3 · 合併 library","adapter":"v6","pool":"P1","arm":"C3","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"結合同題與跨題的獨立 cut libraries。","cases":["ex255","ex258","ex262"]},
+    {"id":"v6-h0","version":"v6","label":"V6 · P1 混合 H0 · 全域 PO＋ABC","adapter":"v6","pool":"P1","arm":"H0","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"計入全域 PO seed 擷取後套用 stock ABC。","cases":["ex255"]},
+    {"id":"v6-h1","version":"v6","label":"V6 · P1 混合 H1 · 全域 PO＋cuts","adapter":"v6","pool":"P1","arm":"H1","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"計入全域 PO seed 擷取後接局部 cut rewriting。","cases":["ex255"]},
+    {"id":"v6-h2","version":"v6","label":"V6 · P1 混合 H2 · 全域 PO＋cuts＋ABC","adapter":"v6","pool":"P1","arm":"H2","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"計入全域 PO seed 擷取、局部 cut rewriting 與 stock ABC。","cases":["ex255"]},
+    {"id":"v6-i0","version":"v6","label":"V6 · P1 Area flow I0 · V3/V4 對照","adapter":"v6","pool":"P1","arm":"I0","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"在固定 functional choice network 使用既有 area-flow 規則。","cases":["ex255"]},
+    {"id":"v6-i1","version":"v6","label":"V6 · P1 Area flow I1 · 固定 fanout","adapter":"v6","pool":"P1","arm":"I1","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"在固定 choice network 使用固定 fanout estimate。","cases":["ex255"]},
+    {"id":"v6-i2","version":"v6","label":"V6 · P1 Area flow I2 · 加 depth bound","adapter":"v6","pool":"P1","arm":"I2","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"加入 depth 與 required-time 估計。","cases":["ex255"]},
+    {"id":"v6-i3","version":"v6","label":"V6 · P1 Area flow I3 · 迭代 fanout","adapter":"v6","pool":"P1","arm":"I3","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"對實際 reference counts 更新平滑 fanout estimate。","cases":["ex255"]},
+    {"id":"v6-i4","version":"v6","label":"V6 · P1 Area flow I4 · 迭代＋隨機 tie-break","adapter":"v6","pool":"P1","arm":"I4","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"在接近的估計成本間做固定 seed 的隨機選擇。","cases":["ex255"]},
+    {"id":"v6-s0","version":"v6","label":"V6 · P1 Saturation S0 · 原池對照","adapter":"v6","pool":"P1","arm":"S0","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"保留現有 donor 前緣作局部 e-graph 控制。","cases":["ex255"]},
+    {"id":"v6-s1","version":"v6","label":"V6 · P1 Saturation S1 · cut library","adapter":"v6","pool":"P1","arm":"S1","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"只使用 donor cut library 的對照。","cases":["ex255"]},
+    {"id":"v6-s2","version":"v6","label":"V6 · P1 Saturation S2 · tree order","adapter":"v6","pool":"P1","arm":"S2","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"有限局部 e-graph，先以 tree size 排序後重建 DAG。","cases":["ex255"]},
+    {"id":"v6-s3","version":"v6","label":"V6 · P1 Saturation S3 · DAG 擷取","adapter":"v6","pool":"P1","arm":"S3","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"有限局部 e-graph，以實際 DAG 面積和深度選擇。","cases":["ex255"]},
+    {"id":"v6-s4","version":"v6","label":"V6 · P1 Saturation S4 · ABC-only","adapter":"v6","pool":"P1","arm":"S4","input":"P1 · Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"局部 equality saturation 的同池 ABC 對照。","cases":["ex255"]},
+    {"id":"v6-r11-e","version":"v6","label":"V6 · P1-new R11 全域 PO 擷取","adapter":"v6","pool":"P1-new","arm":"E","input":"P1-new · R11","baseline":"P1-new · R11","detail":"在同一 donor pool 選取每個 PO 的完整 cone。搭配 branch-and-bound、beam、聯合移動與 restart。","cases":["ex255","ex258","ex262"]},
+    {"id":"v6-r11-b0","version":"v6","label":"V6 · P1-new R11 ABC-only 對照","adapter":"v6","pool":"P1-new","arm":"B0","input":"P1-new · R11","baseline":"P1-new · R11","detail":"由相同初始池出發的 stock ABC 對照。","cases":["ex255","ex258","ex262"]},
+    {"id":"v6-r11-a","version":"v6","label":"V6 · P1-new R11 Adaptive 組合","adapter":"v6","pool":"P1-new","arm":"A","input":"P1-new · R11","baseline":"P1-new · R11","detail":"依合法 pool 的互補性和結構潛力配置全域 PO、局部改寫與 ABC。","cases":["ex258"]},
+    {"id":"v6-r11-c1","version":"v6","label":"V6 · P1-new R11 Cut C1 · 同題 library","adapter":"v6","pool":"P1-new","arm":"C1","input":"P1-new · R11","baseline":"P1-new · R11","detail":"由同一 benchmark 的獨立 donors 建立 4-input cut library。","cases":["ex255","ex258","ex262"]}
   ]
 }

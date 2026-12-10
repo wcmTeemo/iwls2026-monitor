@@ -1,0 +1,1 @@
+{"final:32:308":{"baseline_area":310,"lineage":[{"commands":[],"operator":"Local NPN cut rewriting","point":[32,308],"runtime":null,"verification":"verified"}],"outputs":[],"parents":[{"index":0,"point":[34,307],"role":"base"}],"same_level":0.0064516129032258064,"structure":{},"target":34,"verification":"verified"}}

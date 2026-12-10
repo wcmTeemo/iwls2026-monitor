@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from export_step3 import DEST, REF_SET, compare, export, fixed_score, front, public_trace
+from export_step3 import DEST, REF_SET, Reports, compare, export, fixed_score, front, public_trace, v6
 
 
 class MetricsTests(unittest.TestCase):
@@ -80,6 +80,21 @@ class SnapshotTests(unittest.TestCase):
                 source.write_text(json.dumps({"track": "reproduction", "publication": "approved"}))
                 export(root, manifest)
                 self.assertEqual(first, index.read_bytes())
+
+    def test_v6_reads_only_independent_trace_rows(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            out = root / "out"
+            out.mkdir()
+            trace = out / "trace.jsonl"
+            trace.write_text("\n".join(json.dumps({"pool": pool, "value": i})
+                                       for i, pool in enumerate(("P1", "P1-new", "P2", "P3"))))
+            reports = Reports(root)
+            self.assertEqual([row["value"] for row in reports.read("trace.jsonl", "independent-jsonl")],
+                             [0, 1])
+            self.assertEqual([row["value"] for row in reports.read("trace.jsonl", "p1-jsonl")], [0])
+            with self.assertRaisesRegex(ValueError, "independent"):
+                v6({"pool": "P2", "arm": "E"}, reports, {}, {})
 
     def test_schema_and_referenced_objects(self):
         try:

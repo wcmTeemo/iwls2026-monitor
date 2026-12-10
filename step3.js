@@ -352,7 +352,7 @@
       }
     }
     output.innerHTML = (compare.length ? `<h3>同搜尋預算的對照</h3>
-      ${message('各列使用該方法與 ABC-only 都有資料的題目。數值為逐題等權平均。Δ 對 ABC 比較各 arm 實測分數。V3／V4 搜尋時間另列前處理，V5 計入前處理分攤。')}
+      ${message('各列使用該方法與 ABC-only 都有資料的題目。數值為逐題等權平均。Δ 對 ABC 比較各 arm 實測分數。V3／V4 搜尋時間另列前處理，V5 計入前處理分攤，V6 計入輸入載入、索引及驗證。')}
       <div class="table-wrap"><table>${table(['方法', '配對題數', '每題預算', 'Donor pool', 'Δ Score',
         '同 Level 面積縮減', '平均 Runtime', '平均 Gain / 秒', 'Δ 對 ABC', 'ABC 對照'], compare)}</table></div>` : '')
       + (stages.length ? `<h3>同一方法的累積前緣</h3>

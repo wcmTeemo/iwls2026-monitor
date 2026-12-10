@@ -35,6 +35,14 @@ STATS = {
     "count_attempts": ("選擇網路嘗試數", "sum"),
     "joint_trials": ("聯合替換試驗數", "sum"),
     "verified_candidates": ("驗證候選數", "sum"),
+    "po_global_verified": ("全域 PO 擷取驗證候選", "sum"),
+    "po_exact_targets": ("精確 PO 擷取目標", "sum"),
+    "po_proven_targets": ("已證明最優的 PO 擷取目標", "sum"),
+    "cut_verified": ("局部 cut 驗證候選", "sum"),
+    "area_flow_verified": ("Area-flow 驗證候選", "sum"),
+    "saturation_verified": ("Saturation 驗證候選", "sum"),
+    "delayed_hybrid_points": ("混合後延遲改善前緣點", "sum"),
+    "exploration_lineage_points": ("源自探索族群的前緣點", "sum"),
     "word_raw_verified": ("已驗證 raw crossover", "sum"),
     "internal_verified": ("已驗證 internal graft", "sum"),
     "abc_verified": ("已驗證 ABC 候選", "sum"),
@@ -91,10 +99,11 @@ class Reports:
                 data = list(reader)
                 if not data or any(None in row or None in row.values() for row in data):
                     raise Unavailable("CSV is empty or incomplete")
-            elif kind == "p1-jsonl":
-                marker = re.compile(r'"pool"\s*:\s*"P1"')
+            elif kind in ("p1-jsonl", "independent-jsonl"):
+                pools = ("P1",) if kind == "p1-jsonl" else ("P1", "P1-new")
+                marker = re.compile(r'"pool"\s*:\s*"(?:' + "|".join(map(re.escape, pools)) + ')"')
                 data = [json.loads(line) for line in contents.splitlines() if marker.search(line)]
-                data = [row for row in data if row.get("pool") == "P1"]
+                data = [row for row in data if row.get("pool") in pools]
             else:
                 data = json.loads(contents)
             self.files[cache_key] = stamp, data
@@ -436,9 +445,12 @@ def focused(spec, reports, shared, refs):
 
 
 TRACE_KINDS = {"word_raw": "Raw word crossover", "focused_raw": "Focused PO crossover",
-               "internal": "Internal grafting", "abc": "ABC post-optimization"}
+               "internal": "Internal grafting", "abc": "ABC post-optimization",
+               "po_global": "Global multi-donor PO extraction", "cut": "Local NPN cut rewriting",
+               "area_flow": "Functional choice area flow", "saturation": "Bounded equality saturation"}
 ABC_COMMANDS = {"balance; rewrite -z; balance", "dc2; balance; rewrite",
-                "rewrite; refactor; resub; rewrite -z", "resub -K 6; refactor -z; balance"}
+                "rewrite; refactor; resub; rewrite -z", "resub -K 6; refactor -z; balance",
+                "rewrite", "rewrite -z"}
 STRUCTURE = ("base_union", "retained_union", "donor_union", "final_union", "removed", "added",
              "preserved", "retained_donor_shared", "cross_parent_union_shared")
 
@@ -643,6 +655,121 @@ def v5(spec, reports, shared, refs):
     return run
 
 
+
+def v6(spec, reports, shared, refs):
+    """Export the completed independent search arms from frozen V6 reports."""
+    pool, arm = spec["pool"], spec["arm"]
+    if pool not in ("P1", "P1-new"):
+        raise ValueError("V6 only publishes independent input pools")
+    folder = "cross_aig_v6/"
+    campaign = reports.read(folder + "campaign.json")
+    if not campaign["finished"] or pool not in campaign["pools"] or arm not in campaign["methods"]:
+        raise Unavailable("V6 campaign is not complete")
+    bundle = ("matched_budget_results.csv", "frontier_comparison.csv", "verified_aig_outputs.csv",
+              "crossover_trace.jsonl", "global_extraction_results.csv")
+    freeze = reports.source / "out" / folder / "search_freeze.json"
+
+    def ensure_frozen():
+        if any((freeze.parent / name).stat().st_mtime_ns < freeze.stat().st_mtime_ns for name in bundle):
+            raise Unavailable("V6 outputs do not belong to the most recent freeze")
+
+    ensure_frozen()
+    measured = [r for r in reports.read(folder + bundle[0], "csv")
+                if r["pool"] == pool and r["provenance"] == "v6_measured"]
+    selected = [r for r in measured if r["method"] == arm]
+    planned = spec["cases"]
+    checked_cases([{"case": r["benchmark"]} for r in selected], planned)
+    run = Experiment(spec, refs, planned)
+    stages = {"raw": ("raw_coordinates", "V6 完整 PO 重組"),
+              "internal": ("graft_coordinates", "V6 累計局部改寫")}
+    grouped, traces, proofs, verified, sources = (defaultdict(list), defaultdict(dict), defaultdict(list),
+                                                  defaultdict(set), defaultdict(dict))
+    key = lambda r: (r["batch"], r["benchmark"])
+    for row in reports.read(folder + bundle[1], "csv"):
+        if row["pool"] == pool and row["method"] == arm:
+            grouped[(*key(row), row["stage"])].append(row)
+    for row in reports.read(folder + bundle[2], "csv"):
+        if row["pool"] == pool and row["method"] == arm and row["verified"] == "official_truth":
+            verified[key(row)].add((natural(row["level"]), natural(row["area"])))
+    for row in reports.read(folder + bundle[3], "independent-jsonl"):
+        if row["pool"] != pool or row["method"] != arm or row["kind"] not in TRACE_KINDS:
+            continue
+        event = dict(row)
+        parents = list(dict.fromkeys(event.get("output_sources", [])))
+        if parents:
+            event["donors"] = [p for p in parents if p != event.get("base")]
+        traces[key(row)][row["id"]] = event
+    for row in reports.read(folder + bundle[4], "csv"):
+        if row["pool"] == pool and row["method"] == arm and row["search"] == "E1":
+            proofs[key(row)].append(row)
+    manifest = "cross_aig_v5/pool_manifest.csv" if pool == "P1" else folder + "p1_new_manifest.csv"
+    for row in reports.read(manifest, "csv"):
+        if row["pool"] == pool and row["status"] == "verified":
+            sources[row["benchmark"]][row["sha256"]] = [natural(row["level"]), natural(row["area"])]
+
+    control_arm = "T0" if arm.startswith("T") else "S4" if arm.startswith("S") else "B0"
+    controls = {r["benchmark"]: r for r in measured if r["method"] == control_arm
+                and r["status"] in ("completed", "budget_exhausted")}
+    for row in selected:
+        case = row["benchmark"]
+        k = key(row)
+        runtime, budget = number(row["runtime_seconds"]), number(row["budget_seconds"])
+        if row["status"] not in ("completed", "budget_exhausted") or not 0 <= runtime <= budget:
+            raise Unavailable("V6 arm is incomplete or exceeded its search budget")
+        base, final = (json_coords(row[c]) for c in ("baseline_coordinates", "final_coordinates"))
+        expected = plots(shared, case, "Stage 2 Union") if pool == "P1" else front(sources[case].values())
+        if not expected or base != expected:
+            raise ValueError("V6 independent baseline does not match its verified source")
+        verify_score(base, refs[case], row["base_fixed_vbs"])
+        verify_score(final, refs[case], row["final_fixed_vbs"])
+        if any(tuple(p) not in verified[k] for p in final if p not in base):
+            raise Unavailable("A new V6 final frontier point lacks verification")
+        curves = {}
+        previous = base
+        for stage, (column, label) in stages.items():
+            curve = json_coords(row[column])
+            if curve != front(grouped[(*k, stage)]):
+                raise ValueError("V6 stage frontier tables disagree")
+            if curve != previous and curve != final:
+                curves[stage] = curve
+                run.series[stage] = label
+            previous = curve
+        for stage, pts in (("baseline", base), ("final", final)):
+            if pts != front(grouped[(*k, stage)]):
+                raise ValueError("V6 base/final frontier tables disagree")
+        stats = ast.literal_eval(row["stats"])
+        for name in ("delayed_hybrid_points", "exploration_lineage_points"):
+            stats[name] = natural(row[name])
+        if proofs[k]:
+            stats["po_exact_targets"] = len(proofs[k])
+            stats["po_proven_targets"] = sum(p["proven_optimal"] == "True" for p in proofs[k])
+        control = controls.get(case)
+        if arm != control_arm and control and number(control["budget_seconds"]) == budget:
+            if json_coords(control["baseline_coordinates"]) != base:
+                raise ValueError("Matched V6 ABC arm uses a different baseline")
+            abc = json_coords(control["final_coordinates"])
+            curves["control"] = abc
+            control_name = f"V6 {control_arm} ABC-only"
+            run.series["control"] = control_name
+            run.arm(case, arm, spec["label"].split(" · ", 1)[-1], control_name, base, final,
+                    runtime, budget, True, fixed_score(final, refs[case]) - fixed_score(abc, refs[case]),
+                    "同池實測，計入輸入載入、索引與驗證")
+        run.add(case, base, final, runtime, spec["label"],
+                "budget" if row["status"] == "budget_exhausted" else "verified", stats, stages=curves)
+        coordinates = sources[case] | {i: [natural(p["level"]), natural(p["area"])]
+                                       for i, p in traces[k].items()}
+        for stage, curve in (("final", final), *((n, curves[n]) for n in stages if n in curves)):
+            for point in grouped[(*k, stage)]:
+                xy = [natural(point["level"]), natural(point["area"])]
+                event = traces[k].get(point["id"])
+                if event and xy not in base and xy in curve:
+                    run.trace.setdefault(case, {})[f"{stage}:{xy[0]}:{xy[1]}"] = trace_record(
+                        event, traces[k], coordinates, base, verified[k], {}, {})
+    reports.checked()
+    ensure_frozen()
+    return run
+
+
 def optional_num(row, keys):
     return {key: number(row[key]) for key in keys if row.get(key) is not None}
 
@@ -716,7 +843,7 @@ def public(spec, reports, shared, refs):
 
 
 ADAPTERS = {"v1": v1, "v2": v2, "v3": v3, "v4": v4, "v4-pilot": v4_pilot, "cliff": cliff,
-            "focused": focused, "v5": v5, "public": public}
+            "focused": focused, "v5": v5, "v6": v6, "public": public}
 
 
 def json_bytes(doc):

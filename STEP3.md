@@ -18,6 +18,7 @@ Runner 寫入實驗報告後，由 exporter 產生 `data/cross_aig/`。Dashboard
 ```bash
 python3 scripts/export_step3.py --source-root ../iwls2026-ls-contest --version v5
 python3 scripts/export_step3.py --experiment v5-study
+python3 scripts/export_step3.py --source-root ../iwls2026-ls-contest --version v6
 ```
 
 V5 study 發布新的 `matched_budget_results.csv`、`frontier_comparison.csv`、`verified_aig_outputs.csv`、`crossover_trace.jsonl` 和報告後，執行第一條 V5 指令。已發布的 PO profiles 會提供 parent timing、cone 面積與 cone sharing。沒有逐 PO hybrid timing 時該欄顯示空值。Exporter 使用已完成的評估輸出，遇到更新中的報告會保留先前有效的實驗快照。搜尋宣告完畢且評估報告還在產生時，首次匯入的實驗會顯示待評估。
@@ -36,8 +37,11 @@ Dashboard 的固定 VBS 分數在官方前緣每個 Level 約束取可達最小 
 | V4 | D 快照 100 題、Focused 凍結對照 8 題、R11 pilot 5 題 | adaptive 報告標為階段快照，另兩組採各自的完成或凍結報告 |
 | Focused | 8 題 | V4 ∪ F，支援凍結 V4 或 Stage 2 Union baseline，另有配對實驗 |
 | V5 | P1 study 的 M7、M0 各 8 題，P1 smoke 的 M7、M0 各 2 題 | 各組使用自己的預算與覆蓋。P1 study 有逐點 trace 與部分 PO 診斷 |
+| V6 | 原 P1 與獨立 R11 P1-new，共 29 個方法／池組合與 68 筆逐題結果 | 預設顯示 P1 全域 PO 擷取的 8 題。R11 全域 PO 擷取獨立顯示其 3 題 |
 
 舊版本缺逐點 lineage 的位置會顯示缺資料。Focused 聯集及凍結 V4 的報告缺該聯集逐題 runtime，配對實驗已有 runtime 時會另列。V5 的矩陣使用實測 base cone pair 資料，輸出群組取實際共同替換的 PO。公開 schema 限定前緣座標、彙總統計和經篩選的文字標籤。V5 importer 只採獨立 P1。
+
+V6 exporter 只採凍結後的獨立 P1 與 P1-new。它核對預算、基準與評分，再以公開欄位輸出前緣、ABC 對照、最優性統計與匿名化 lineage。P2、P3 的研究資料維持本機。
 
 ## JSON 檔案與擴充
 

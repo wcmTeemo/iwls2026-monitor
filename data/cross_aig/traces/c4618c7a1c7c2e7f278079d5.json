@@ -1,0 +1,1 @@
+{"final:14:3272":{"baseline_area":3273,"lineage":[{"commands":["rewrite -z"],"operator":"ABC post-optimization","point":[14,3272],"runtime":0.0730024209997282,"verification":"verified"}],"outputs":[],"parents":[{"index":0,"point":[14,3273],"role":"base"}],"same_level":0.00030553009471432935,"structure":{},"target":14,"verification":"verified"}}
