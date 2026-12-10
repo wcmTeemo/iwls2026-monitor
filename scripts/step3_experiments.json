@@ -1,0 +1,29 @@
+{
+  "default": "v3-union",
+  "versions": [
+    {"id":"v1","name":"V1 · Local Functional Substitution","description":"跨 AIG structural hashing、功能等價檢查、局部 cone substitution，再以 ABC 後最佳化。"},
+    {"id":"v2","name":"V2 · Global Functional Choice Network","description":"建立精確功能等價類，納入補相等價，做全域最小深度擷取並排除循環 choices。"},
+    {"id":"v3","name":"V3 · Timing-constrained Global Extraction","description":"以 MILP 擷取、area-flow 與 exact marginal area 更新選擇，並比較多 cone 替換、候選擴充與 ABC-only。"},
+    {"id":"v4","name":"V4 · Iterative Cross-AIG Optimization","description":"在動態 choice network 中交替做 delay-directed substitution、area recovery、批次替換、ABC 與迭代 donor feedback。"},
+    {"id":"focused","name":"Focused PO Recombination","description":"用單輸出替換、coordinate search、群組替換及 exact／bounded PO recombination 修補前緣的 cliff／gap。"},
+    {"id":"v5","name":"V5 · Word-level Pareto-oriented Crossover","description":"從 node-level E-class 替換擴展到具數學或功能關聯的 multi-output group crossover。選擇互補 parents，依 per-output timing／area、共享與語意分組，再用 joint structural hashing、internal pin-level grafting 與混合後最佳化擴展 Pareto 覆蓋。"}
+  ],
+  "experiments": [
+    {"id":"v1-old","version":"v1","label":"V1 · 歷史全量","adapter":"v1","input":"Stage 2 Old","baseline":"Stage 2 Old","detail":"歷史輸入快照與後續 Stage 2 Union 不同。Runtime 為逐題實測搜尋時間。"},
+    {"id":"v2-a","version":"v2","label":"V2 · Pool A","adapter":"v2","arm":"A","input":"Pool A · Stage 2 New","baseline":"Stage 2 Union","detail":"逐題將已驗證的最小深度擷取點加入共同 baseline。"},
+    {"id":"v2-b","version":"v2","label":"V2 · Pool B","adapter":"v2","arm":"B","input":"Pool B · Stage 2 Union 前緣","baseline":"Stage 2 Union","detail":"逐題將已驗證的最小深度擷取點加入共同 baseline。"},
+    {"id":"v2-c","version":"v2","label":"V2 · Pool C","adapter":"v2","arm":"C","input":"Pool C · Old／New 全部唯一結構","baseline":"Stage 2 Union","detail":"逐題將已驗證的最小深度擷取點加入共同 baseline。"},
+    {"id":"v2-ex255","version":"v2","label":"V2 · ex255 專題（C）","adapter":"v2","study":"ex255","arm":"C","input":"Pool C · Old／New 全部唯一結構","baseline":"Stage 2 Union","detail":"ex255 的單題精確擷取研究。"},
+    {"id":"v2-ex299-block","version":"v2","label":"V2 · ex299 大區塊（C）","adapter":"v2","study":"large-block","arm":"C","input":"Pool C · Old／New 全部唯一結構","baseline":"Stage 2 Union","detail":"ex299 採較大 simulation block 的單題擷取研究。"},
+    {"id":"v3-union","version":"v3","label":"V3 · 最終前緣聯集","adapter":"v3","arm":"V3 Union","input":"Pool B／C","baseline":"Stage 2 Union","detail":"各方法凍結前緣的聯集。Runtime 為各方法搜尋秒數之和。"},
+    {"id":"v3-abc","version":"v3","label":"V3 · ABC-only M0/B","adapter":"v3","arm":"M0/B","input":"Pool B · Stage 2 Union 前緣","baseline":"Stage 2 Union","detail":"每題搜尋上限 40 秒。"},
+    {"id":"v4-snapshot","version":"v4","label":"V4 · D 組已驗證快照","adapter":"v4","arm":"D","input":"Pool C · Old／New 全部唯一結構","baseline":"Stage 2 Union","detail":"實驗狀態採階段性報告的 publication 欄位。Runtime 為逐題計費搜尋及前處理。"},
+    {"id":"v4-frozen","version":"v4","label":"V4 · Focused 研究凍結對照","adapter":"cliff","arm":"B","input":"Pool C · V4 已驗證快照","baseline":"Stage 2 Union","detail":"Cliff／gap 研究實際凍結的 V4 對照，限該研究題目。"},
+    {"id":"v4-r11","version":"v4","label":"V4 · R11 Pilot","adapter":"v4-pilot","input":"Stage 2 第 11 輪（v5g + pf2）","baseline":"Stage 2 R11","detail":"5 題已凍結的同 pool pilot。每個 arm 的逐題搜尋上限是 60 秒，前處理另計。"},
+    {"id":"focused-union","version":"focused","label":"Focused · V4 ∪ F","adapter":"focused","input":"Stage 2 donor pool／凍結 V4","baseline":"凍結 V4","detail":"凍結 V4 與 Focused F 的前緣聯集。第二個 baseline 可查看從 Stage 2 Union 開始的總差異。"},
+    {"id":"v5-study","version":"v5","label":"V5 · P1 M7","adapter":"v5","campaign":"study","arm":"M7","input":"P1 · 獨立 Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"Word-level crossover、internal grafting 與 ABC。使用已評估的 P1 快照。"},
+    {"id":"v5-abc","version":"v5","label":"V5 · P1 ABC-only M0","adapter":"v5","campaign":"study","arm":"M0","input":"P1 · 獨立 Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"P1 study 的對照組。"},
+    {"id":"v5-smoke","version":"v5","label":"V5 · P1 Smoke M7","adapter":"v5","campaign":"smoke","arm":"M7","input":"P1 · 獨立 Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"兩題 smoke，逐題預算 4 秒。M7 包含 raw crossover、internal grafting 與 ABC。"},
+    {"id":"v5-smoke-abc","version":"v5","label":"V5 · P1 Smoke ABC-only M0","adapter":"v5","campaign":"smoke","arm":"M0","input":"P1 · 獨立 Stage 2 Union","baseline":"P1 · Stage 2 Union","detail":"兩題 smoke 的同 pool、同預算 ABC-only 對照。"}
+  ]
+}

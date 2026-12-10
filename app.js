@@ -36,7 +36,7 @@ const CLASSES = ['AI RTL', 'Global resynth', 'RTLREX RTL', 'Truth table'];
 const MCOLOR = { 'Truth table': '#009E73', 'AI RTL': '#E69F00', 'Classic RTL': '#999999',
                  'RTLREX RTL': '#CC79A7', 'Global resynth': '#56B4E9' };
 const mcolor = (m) => MCOLOR[m] || '#bbbbbb';
-const STEP_TITLE = { pools: '輸入池', evo: '演化式後優化', step3: '第三步' };
+const STEP_TITLE = { pools: '輸入池', evo: '演化式後優化', step3: '跨 AIG 帕累托最佳化' };
 
 async function getJSON(name) {
   const r = await fetch(`data/evo/${name}.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -88,10 +88,10 @@ function showUpdated() {
 }
 setInterval(showUpdated, 60 * 1000);
 
-// ---------- benchmark-category filter (shared by steps 1 and 2) ----------
+// ---------- benchmark-category filter (shared by the three steps) ----------
 // The header bar lets the reader keep only some benchmark categories
 // (Integer arithmetic, FP16 unary, ...). Overview tables, averages and
-// benchmark lists of steps 1 and 2 then use only those benchmarks; the view
+// benchmark lists then use only those benchmarks; the view
 // of a single benchmark is never filtered. Each step registers its
 // (case -> category) pairs with CATS.add(); the choice is kept in
 // localStorage ('cats': null = all categories).
@@ -122,7 +122,7 @@ const CATS = {
       `<label><input type="checkbox" value="${esc(k)}" ${this.sel === null || this.sel.has(k) ? 'checked' : ''}>${esc(k)} <small class="muted">${n(k)}</small></label>`).join('');
     const m = this.shownCases().length;
     $('cat-note').innerHTML = this.all() ? `全部 ${this.of.size} 題`
-      : m ? `<b>只算 ${m} / ${this.of.size} 題</b>：第 1、2 步的平均分數與表格只用這些題` : '<b>沒有選任何類別</b>';
+      : m ? `<b>只算 ${m} / ${this.of.size} 題</b> · 套用於各步驟的平均分數與表格` : '<b>沒有選任何類別</b>';
     $('cat-filter').classList.toggle('filtered', !this.all());
   },
 };
@@ -180,7 +180,10 @@ const FOCUS = {
 };
 window.FOCUS = FOCUS;
 
-function stepHref(step, c = FOCUS.get()) { return `#step=${step}` + (c ? `&case=${c}` : ''); }
+function stepHref(step, c = FOCUS.get()) {
+  if (step === 'step3' && window.STEP3) return window.STEP3.href(c);
+  return `#step=${step}` + (c ? `&case=${c}` : '');
+}
 
 function renderFocusBar(step) {
   const c = FOCUS.get();
@@ -194,24 +197,23 @@ function renderFocusBar(step) {
   $('focus-chip').hidden = !c;
   if (c) {
     $('focus-name').textContent = c;
-    $('focus-cat').textContent = catOf(c) || '';
+    $('focus-cat').textContent = CATS.of.get(c) || catOf(c);
   }
   const rec = store.get('recent', []).filter((x) => x !== c).slice(0, 6);
   $('recent').innerHTML = rec.length ? '最近看過：' + rec.map((x) =>
-    `<a href="${stepHref(step === 'step3' ? 'evo' : step, x)}">${x}</a>`).join('') : '';
-  $('step3-focus').textContent = c ? `目前聚焦的 benchmark：${c}（${catOf(c)}）` : '';
+    `<a href="${stepHref(step, x)}">${x}</a>`).join('') : '';
 }
 
 $('focus-clear').addEventListener('click', () => {
   FOCUS.set(null);
   const step = new URLSearchParams(location.hash.slice(1)).get('step') || 'evo';
-  location.hash = `step=${step}`;
+  location.hash = stepHref(step, null);
 });
 $('jump').addEventListener('change', (ev) => {
   const c = ev.target.value.trim().toLowerCase();
-  if (!caseList().includes(c)) { toast(`找不到 ${ev.target.value}`); return; }
+  if (!CATS.of.has(c) && !caseList().includes(c)) { toast(`找不到 ${ev.target.value}`); return; }
   const step = new URLSearchParams(location.hash.slice(1)).get('step') || 'evo';
-  location.hash = `step=${step === 'step3' ? 'evo' : step}&case=${c}`;
+  location.hash = stepHref(step, c);
   ev.target.value = '';
   ev.target.blur();
 });
@@ -221,15 +223,20 @@ function route() {
   const p = new URLSearchParams(location.hash.slice(1));
   const step = p.get('step') || (p.get('case') ? 'evo' : 'pools');
   const c = p.get('case');
-  if (c && (!S.meta || caseList().includes(c))) FOCUS.set(c);
+  if (c && /^ex[0-9]{3}$/.test(c) && (!S.meta || CATS.of.has(c) || caseList().includes(c))) FOCUS.set(c);
   document.querySelectorAll('nav.steps a').forEach((a) => a.classList.toggle('on', a.dataset.step === step));
   document.body.dataset.step = step;
   for (const id of ['view-pools', 'view-pool-case', 'view-step3', 'view-overview', 'view-bench', 'evo-toggles']) $(id).hidden = true;
-  $('cat-filter').hidden = step === 'step3';
+  $('cat-filter').hidden = false;
   renderFocusBar(step);
   $('to-evo').href = stepHref('evo');
   if (step === 'pools') { if (window.POOLS) POOLS.route(c); document.title = `${c ? c + '｜' : ''}IWLS 2026 重現：輸入池`; return; }
-  if (step === 'step3') { $('view-step3').hidden = false; document.title = 'IWLS 2026 重現：第三步'; return; }
+  if (step === 'step3') {
+    $('view-step3').hidden = false;
+    document.title = `${/^ex[0-9]{3}$/.test(c) ? c + '｜' : ''}IWLS 2026 重現：跨 AIG 帕累托最佳化`;
+    window.STEP3?.route(c);
+    return;
+  }
   $('evo-toggles').hidden = false;
   routeEvo();
 }
@@ -1009,17 +1016,18 @@ document.addEventListener('keydown', (ev) => {
   if (k === '?') { $('help').hidden = !$('help').hidden; return; }
   if (k === 'Escape') {
     if (!$('help').hidden) { $('help').hidden = true; return; }
-    if (new URLSearchParams(location.hash.slice(1)).get('case')) location.hash = `step=${step}`;
+    if (new URLSearchParams(location.hash.slice(1)).get('case')) location.hash = stepHref(step, null);
     return;
   }
   if (k === '1' || k === '2' || k === '3') { location.hash = stepHref({ 1: 'pools', 2: 'evo', 3: 'step3' }[k]).slice(1); return; }
   if (k === '/' ) {
-    const box = ['filter', 'pool-filter'].map($).find(visible) || $('jump');
+    const box = ['filter', 'pool-filter', 'step3-filter'].map($).find(visible) || $('jump');
     ev.preventDefault(); box.focus(); return;
   }
   if (k === 'j') { ev.preventDefault(); $('jump').focus(); return; }
   if (k === 'ArrowLeft' || k === 'ArrowRight') {
-    const b = (k === 'ArrowLeft' ? ['prev', 'pool-prev'] : ['next', 'pool-next']).map($).find(visible);
+    const b = (k === 'ArrowLeft' ? ['prev', 'pool-prev', 'step3-prev'] :
+      ['next', 'pool-next', 'step3-next']).map($).find(visible);
     if (b) { ev.preventDefault(); b.click(); }
     return;
   }
@@ -1029,6 +1037,7 @@ document.addEventListener('keydown', (ev) => {
     else if (k === '-') zoomAt(1.5);
     else if (k === ' ' && S.proc) { ev.preventDefault(); $('proc-play').click(); }
   }
+  if (step === 'step3') window.STEP3?.chartKey(k, ev);
 });
 
 load().catch((e) => { $('updated').textContent = `載入失敗：${e.message}`; });

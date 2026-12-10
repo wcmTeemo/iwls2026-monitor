@@ -1,0 +1,178 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "IWLS Stage 3 Dashboard files (schema 1)",
+  "oneOf": [
+    {"$ref": "#/definitions/index"}, {"$ref": "#/definitions/catalog"},
+    {"$ref": "#/definitions/summary"}, {"$ref": "#/definitions/frontier"},
+    {"$ref": "#/definitions/traces"}, {"$ref": "#/definitions/matrix"}
+  ],
+  "definitions": {
+    "case": {"type": "string", "pattern": "^ex[0-9]{3}$"},
+    "count": {"type": "integer", "minimum": 0},
+    "number": {"type": ["number", "null"]},
+    "path": {"type": "string", "pattern": "^(references|summaries|frontiers|traces|matrices)/[a-f0-9]{24}\\.json$"},
+    "point": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {"$ref": "#/definitions/count"}
+    },
+    "points": {
+      "type": "array", "minItems": 1, "items": {"$ref": "#/definitions/point"}
+    },
+    "labels": {
+      "type": "object", "minProperties": 1, "propertyNames": {"pattern": "^[a-z][a-z0-9-]*$"},
+      "additionalProperties": {"type": "string"}
+    },
+    "rollup": {
+      "type": "object", "required": ["n", "base", "final", "runtime", "timed"], "additionalProperties": false,
+      "properties": {
+        "n": {"$ref": "#/definitions/count"}, "timed": {"$ref": "#/definitions/count"},
+        "base": {"type": "number"}, "final": {"type": "number"}, "runtime": {"type": "number", "minimum": 0}
+      }
+    },
+    "experiment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "version", "label", "input", "detail", "status", "coverage", "updated", "planned", "evaluated",
+                   "evaluated_cases", "rollups", "series", "baselines", "summary"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "version": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "label": {"type": "string"}, "input": {"type": "string"}, "detail": {"type": "string"},
+        "status": {"enum": ["frozen", "running", "partial", "failed"]},
+        "coverage": {"enum": ["completed", "pending", "subset", "snapshot"]},
+        "updated": {"type": "string", "format": "date-time"},
+        "planned": {"$ref": "#/definitions/count"}, "evaluated": {"$ref": "#/definitions/count"},
+        "evaluated_cases": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/case"}},
+        "rollups": {"type": "object", "additionalProperties": {"$ref": "#/definitions/rollup"}},
+        "series": {"$ref": "#/definitions/labels"}, "baselines": {"$ref": "#/definitions/labels"},
+        "summary": {"$ref": "#/definitions/path"}
+      }
+    },
+    "index": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "catalog", "reference_cases", "default", "versions", "experiments", "stats"],
+      "properties": {
+        "schema": {"const": 1}, "catalog": {"$ref": "#/definitions/path"},
+        "reference_cases": {"type": "integer", "minimum": 1}, "default": {"type": "string"},
+        "versions": {"type": "array", "items": {
+          "type": "object", "required": ["id", "name", "description"], "additionalProperties": false,
+          "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "description": {"type": "string"}}
+        }},
+        "experiments": {"type": "array", "items": {"$ref": "#/definitions/experiment"}},
+        "stats": {"type": "object", "additionalProperties": {
+          "type": "array", "minItems": 2, "maxItems": 2, "items": [{"type": "string"}, {"enum": ["sum", "max"]}]
+        }}
+      }
+    },
+    "catalog": {
+      "type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/definitions/case"},
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["category", "official", "stage2"],
+        "properties": {"category": {"type": "string"}, "official": {"$ref": "#/definitions/points"},
+                       "stage2": {"$ref": "#/definitions/points"}}
+      }
+    },
+    "metrics": {
+      "type": "object", "additionalProperties": false,
+      "required": ["base", "final", "gain", "relative", "base_level", "final_level", "level_gain", "base_area",
+                   "final_area", "area_gain", "same_level", "new_points", "timing_points"],
+      "properties": {
+        "base": {"type": "number", "minimum": 0, "maximum": 100},
+        "final": {"type": "number", "minimum": 0, "maximum": 100},
+        "gain": {"type": "number"}, "relative": {"$ref": "#/definitions/number"},
+        "base_level": {"$ref": "#/definitions/count"}, "final_level": {"$ref": "#/definitions/count"},
+        "level_gain": {"type": "integer"}, "base_area": {"$ref": "#/definitions/count"},
+        "final_area": {"$ref": "#/definitions/count"}, "area_gain": {"type": "integer"},
+        "same_level": {"$ref": "#/definitions/number"}, "new_points": {"$ref": "#/definitions/count"},
+        "timing_points": {"$ref": "#/definitions/count"}
+      }
+    },
+    "row": {
+      "type": "object", "additionalProperties": false, "required": ["case", "status", "comparisons", "stats"],
+      "properties": {
+        "case": {"$ref": "#/definitions/case"}, "status": {"enum": ["verified", "budget", "failed", "running"]},
+        "method": {"type": ["string", "null"]}, "runtime": {"$ref": "#/definitions/number"},
+        "comparisons": {"type": "object", "additionalProperties": {"$ref": "#/definitions/metrics"}},
+        "stats": {"type": "object", "additionalProperties": {"type": "number"}}
+      }
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["case", "arm", "label", "control", "budget", "same_pool", "gain", "same_level", "runtime", "extra", "context"],
+      "properties": {
+        "case": {"$ref": "#/definitions/case"}, "arm": {"type": "string"}, "label": {"type": "string"},
+        "control": {"type": ["string", "null"]}, "budget": {"$ref": "#/definitions/number"},
+        "same_pool": {"type": ["boolean", "null"]}, "gain": {"$ref": "#/definitions/number"},
+        "same_level": {"$ref": "#/definitions/number"}, "runtime": {"$ref": "#/definitions/number"},
+        "extra": {"$ref": "#/definitions/number"}, "step_gain": {"type": "number"},
+        "context": {"type": ["string", "null"]}
+      }
+    },
+    "summary": {
+      "type": "object", "additionalProperties": false, "required": ["planned_cases", "rows", "evidence", "details"],
+      "properties": {
+        "planned_cases": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/case"}},
+        "rows": {"type": "array", "items": {"$ref": "#/definitions/row"}},
+        "evidence": {"type": "array", "items": {"$ref": "#/definitions/evidence"}},
+        "details": {"type": "object", "propertyNames": {"$ref": "#/definitions/case"},
+                    "additionalProperties": {"$ref": "#/definitions/path"}}
+      }
+    },
+    "frontier": {
+      "type": "object", "additionalProperties": false, "required": ["case", "series", "trace"],
+      "properties": {
+        "case": {"$ref": "#/definitions/case"},
+        "series": {"type": "object", "required": ["base", "final"], "additionalProperties": {"$ref": "#/definitions/points"}},
+        "trace": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/path"}]}
+      }
+    },
+    "verification": {"enum": ["verified", "runner", null]},
+    "optional_point": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/point"}]},
+    "parent": {
+      "type": "object", "additionalProperties": false, "required": ["role", "index", "point"],
+      "properties": {"role": {"enum": ["base", "donor"]}, "index": {"$ref": "#/definitions/count"},
+                     "point": {"$ref": "#/definitions/optional_point"}}
+    },
+    "output": {
+      "type": "object", "required": ["po"],
+      "propertyNames": {"enum": ["po", "source", "base_level", "donor_level", "hybrid_level", "group",
+                                 "base_cone", "donor_cone", "base_exclusive", "donor_exclusive", "base_shared",
+                                 "donor_shared", "base_support", "donor_support"]},
+      "additionalProperties": {"type": ["integer", "null"], "minimum": 0}
+    },
+    "lineage": {
+      "type": "object", "additionalProperties": false, "required": ["operator", "point", "commands", "runtime", "verification"],
+      "properties": {
+        "operator": {"type": "string"}, "point": {"$ref": "#/definitions/optional_point"},
+        "commands": {"type": "array", "items": {"type": "string"}},
+        "runtime": {"$ref": "#/definitions/number"}, "verification": {"$ref": "#/definitions/verification"}
+      }
+    },
+    "matrix": {
+      "type": "array", "items": {
+        "type": "object", "additionalProperties": false, "required": ["a", "b"],
+        "properties": {
+          "a": {"$ref": "#/definitions/count"}, "b": {"$ref": "#/definitions/count"},
+          "shared": {"type": "number", "minimum": 0}, "joint": {"type": "number", "minimum": 0},
+          "jaccard": {"type": "number", "minimum": 0, "maximum": 1}, "group": {"type": "number", "minimum": 0}
+        }
+      }
+    },
+    "trace": {
+      "type": "object", "additionalProperties": false, "required": ["parents", "outputs", "structure", "lineage", "verification"],
+      "properties": {
+        "target": {"$ref": "#/definitions/number"}, "baseline_area": {"$ref": "#/definitions/number"},
+        "same_level": {"$ref": "#/definitions/number"},
+        "verification": {"$ref": "#/definitions/verification"},
+        "parents": {"type": "array", "items": {"$ref": "#/definitions/parent"}},
+        "outputs": {"type": "array", "items": {"$ref": "#/definitions/output"}},
+        "matrix": {"$ref": "#/definitions/matrix"}, "matrix_ref": {"$ref": "#/definitions/path"},
+        "structure": {"type": "object", "additionalProperties": {"type": "number"}},
+        "lineage": {"type": "array", "items": {"$ref": "#/definitions/lineage"}}
+      }
+    },
+    "traces": {
+      "type": "object", "minProperties": 1, "propertyNames": {"pattern": "^[a-z][a-z0-9-]*:[0-9]+:[0-9]+$"},
+      "additionalProperties": {"$ref": "#/definitions/trace"}
+    }
+  }
+}

@@ -208,3 +208,47 @@ td.empty { text-align: center !important; color: var(--muted); padding: 24px; }
 kbd { font-family: ui-monospace, monospace; font-size: 12px; padding: 1px 6px; border: 1px solid var(--line);
       border-bottom-width: 2px; border-radius: 4px; background: var(--bg); }
 h2.big small { font-size: 13px; font-weight: 400; margin-left: 8px; }
+
+/* ---------- Step 3: Cross-AIG research ---------- */
+#view-step3 [hidden] { display: none; }
+#view-step3 .card > .detail-head:first-child { margin-bottom: 8px; }
+#view-step3 .detail-head .big { margin: 0; }
+#view-step3 .step3-controls { align-items: center; }
+#view-step3 .step3-controls label { display: inline-flex; align-items: center; gap: 6px; }
+#view-step3 .step3-controls label[hidden] { display: none; }
+#view-step3 .step3-caption { margin: 10px 0 0; }
+#view-step3 .kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 156px), 1fr)); }
+#view-step3 .kpi .v { font-size: 22px; }
+.step3-algorithms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: start; gap: 8px; margin-top: 14px; }
+.step3-algorithms details, .step3-regions > div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.step3-algorithms summary { cursor: pointer; font-weight: 600; }
+.step3-algorithms p { margin: 6px 0; }
+#step3-version-table [aria-current] { font-weight: 700; }
+#step3-results th button { border: 0; padding: 1px 0; background: transparent; color: inherit; font-weight: inherit; }
+#step3-results th button:hover { color: var(--accent); text-decoration: underline; }
+#step3-results tbody tr:hover { background: var(--grid); }
+#step3-results [aria-sort="ascending"], #step3-results [aria-sort="descending"] { color: var(--accent); }
+#step3-chart { margin: 8px 0 12px; }
+#step3-chart circle { stroke: var(--panel); stroke-width: 1; cursor: pointer; }
+#step3-chart circle.improved { stroke: var(--panel); stroke-width: 2; }
+#step3-chart circle.selected, #step3-chart circle:focus-visible { stroke: var(--fg); stroke-width: 2.6; }
+.step3-regions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; margin-bottom: 8px; }
+.step3-regions h3 { margin-top: 2px; }
+.step3-regions p { margin: 4px 0; }
+.step3-gain { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(40px, 2fr) 68px;
+  align-items: center; gap: 8px; margin: 6px 0; font-variant-numeric: tabular-nums; }
+.step3-gain .bar { height: 9px; }
+.step3-gain b { text-align: right; }
+.step3-over { color: var(--neg); }
+.step3-source { display: inline-block; border-left: 3px solid var(--source); padding: 1px 6px; background: var(--grid); }
+.step3-matrix { width: max-content; }
+.step3-matrix td { background: color-mix(in srgb, var(--accent) var(--intensity), var(--panel)); }
+.step3-matrix td:hover { outline: 2px solid var(--fg); outline-offset: -2px; }
+#step3-matrix { margin-top: 8px; }
+@media (max-width: 650px) {
+  #view-step3 .detail-head .step3-controls { display: grid; width: 100%; }
+  #view-step3 .step3-controls select { max-width: min(65vw, 290px); }
+  #view-step3 .nav { flex-wrap: wrap; }
+  #step3-chart svg { min-height: 220px; }
+}

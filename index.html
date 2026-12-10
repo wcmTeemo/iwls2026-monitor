@@ -15,7 +15,7 @@
   <nav class="steps" aria-label="三個步驟">
     <a href="#step=pools" data-step="pools"><span class="num">1</span>輸入池<small>AIG 種子池各版本</small></a>
     <a href="#step=evo" data-step="evo"><span class="num">2</span>演化式後優化<small>自適應演化演算法：各輪實驗結果</small></a>
-    <a href="#step=step3" data-step="step3"><span class="num">3</span>第三步<small>待更新</small></a>
+    <a href="#step=step3" data-step="step3"><span class="num">3</span>跨 AIG 帕累托最佳化<small>Pareto-oriented Cross-AIG Optimization</small></a>
   </nav>
   <div class="focusbar">
     <span id="focus-chip" class="chip" hidden title="三個步驟的分頁都會直接打開這個 benchmark">
@@ -82,14 +82,75 @@
     </section>
   </div>
 
-  <!-- ===== Step 3: placeholder for a teammate ===== -->
+  <!-- ===== Step 3: Cross-AIG optimization (step3.js) ===== -->
   <div id="view-step3" class="view" hidden>
-    <section class="card">
-      <h2>第三步（待更新）</h2>
-      <p class="lede">這一頁由負責第三步的隊友更新。</p>
-      <p class="sub" id="step3-focus"></p>
-      <div id="step3-content"></div>
-    </section>
+    <div id="step3-content" class="view">
+      <section class="card">
+        <div class="detail-head">
+          <h2 class="big">跨 AIG 帕累托最佳化</h2>
+          <div class="controls step3-controls" id="step3-selectors" hidden>
+            <label>實驗 <select id="step3-experiment"></select></label>
+            <label>Baseline <select id="step3-baseline"></select></label>
+            <button type="button" id="step3-refresh">重新載入快照</button>
+          </div>
+        </div>
+        <p class="sub" id="step3-meta" role="status">正在載入第三步資料…</p>
+        <p class="sub" id="step3-refresh-status" role="status" hidden></p>
+        <div id="step3-kpis" class="kpis"></div>
+        <p id="step3-kpi-note" class="sub step3-caption"></p>
+      </section>
+      <section class="card" id="step3-detail" hidden>
+        <div class="detail-head">
+          <div class="nav"><a href="#step=step3" class="btn" id="step3-back">← 回第三步總覽</a><select id="step3-case" aria-label="選擇 benchmark"></select></div>
+          <div class="nav">
+            <button id="step3-prev" type="button">← 上一題</button>
+            <button id="step3-next" type="button">下一題 →</button>
+          </div>
+        </div>
+        <h2 class="big" id="step3-detail-title"></h2>
+        <p class="sub" id="step3-detail-meta"></p>
+        <div class="controls step3-controls">
+          <label><input id="step3-log" type="checkbox" checked> AND 數用對數軸</label>
+          <label>第一步參考池 <select id="step3-pool"></select></label>
+          <button type="button" id="step3-zoom-in" aria-label="放大 Pareto 圖">＋</button>
+          <button type="button" id="step3-zoom-out" aria-label="縮小 Pareto 圖">−</button>
+          <button type="button" id="step3-reset">重設視野</button>
+        </div>
+        <div id="step3-legend" class="legend" aria-label="前緣圖例"></div>
+        <div id="step3-chart" class="chart zoomable"></div>
+        <div id="step3-regions"></div>
+        <section id="step3-trace" aria-label="Pareto 點與 lineage"></section>
+      </section>
+      <section class="card" id="step3-versions" hidden>
+        <h2>演算法版本比較</h2>
+        <p class="sub">分數採各實驗可評估題目的算術平均。Coverage 以整場 100 題為分母，並標出實際研究範圍。</p>
+        <div class="table-wrap"><table id="step3-version-table"></table></div>
+        <div id="step3-algorithms" class="step3-algorithms"></div>
+      </section>
+      <section class="card" id="step3-benchmarks" hidden>
+        <div class="detail-head">
+          <h2>Benchmark 結果</h2>
+          <label>結果 <select id="step3-result-filter">
+            <option value="all">所有 benchmarks</option>
+            <option value="improved">前緣有改善</option>
+            <option value="unchanged">前緣無改善</option>
+            <option value="top">進步最多的 10 題</option>
+            <option value="pending">計畫內尚無已驗證結果</option>
+          </select></label>
+        </div>
+        <input id="step3-filter" type="search" aria-label="搜尋第三步 benchmarks" placeholder="搜尋題號或類別（例如 ex255、FP16）">
+        <p id="step3-result-note" class="sub"></p>
+        <div class="table-wrap tall"><table id="step3-results"></table></div>
+      </section>
+      <section class="card" id="step3-contribution" hidden>
+        <h2>最佳化貢獻與消融</h2>
+        <div id="step3-evidence"></div>
+      </section>
+      <section class="card" id="step3-research" hidden>
+        <h2>研究觀察與停滯</h2>
+        <div id="step3-insights"></div>
+      </section>
+    </div>
   </div>
 
   <!-- ===== Step 2: evolution (app.js) ===== -->
@@ -244,7 +305,7 @@
 <script>
   // Page scripts, in load order. A new step adds its file here (e.g. 'step3.js').
   (() => {
-    const PAGE_SCRIPTS = ['app.js', 'pools.js', 'bg.js'];
+    const PAGE_SCRIPTS = ['app.js', 'pools.js', 'step3-charts.js', 'step3.js', 'bg.js'];
     const v = Date.now();
     document.write(PAGE_SCRIPTS.map((f) => `<script src="${f}?v=${v}"><\/script>`).join(''));
   })();
