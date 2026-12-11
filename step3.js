@@ -7,9 +7,12 @@
     case: null, run: null, data: null, baseline: 'base',
     search: '', filter: 'all', sort: 'case', dir: 1,
     detail: null, point: '', overlays: new Set(), hidden: new Set(),
+    round: null,
     log: store.get('step3-log', true), generation: 0, detailGeneration: 0, traceGeneration: 0,
   };
   const root = 'data/cross_aig/';
+  const compactV6 = new Set(['v6-e', 'v6-t3', 'v6-r11-e']);
+  const supplementaryV6 = (e) => e.version === 'v6' && !compactV6.has(e.id);
   const statuses = {
     frozen: '已凍結', partial: '階段快照', running: '進行中', failed: '失敗',
     verified: '已驗證', budget: '達時間上限・已驗證', pending: '等待已驗證結果', outside: '未納入此實驗',
@@ -160,8 +163,10 @@
       ui.detailGeneration++;
     }
     $('step3-selectors').hidden = false;
-    $('step3-experiment').innerHTML = ui.index.experiments.map((e) =>
-      `<option value="${esc(e.id)}" ${target.id === e.id ? 'selected' : ''}>${esc(e.label)}</option>`).join('');
+    const option = (e) => `<option value="${esc(e.id)}" ${target.id === e.id ? 'selected' : ''}>${esc(e.label)}</option>`;
+    const additional = ui.index.experiments.filter(supplementaryV6);
+    $('step3-experiment').innerHTML = ui.index.experiments.filter((e) => !supplementaryV6(e)).map(option).join('') +
+      (additional.length ? `<optgroup label="V6 延伸研究">${additional.map(option).join('')}</optgroup>` : '');
     $('step3-baseline').innerHTML = Object.entries(target.baselines).map(([id, label]) =>
       `<option value="${esc(id)}" ${baseline === id ? 'selected' : ''}>${esc(label)}</option>`).join('');
     try {
@@ -185,6 +190,7 @@
     $('step3-detail').hidden = !ui.case;
     const rows = evaluatedRows();
     renderKpis(rows);
+    renderRounds();
     if (ui.case) {
       loadDetail();
     } else {
@@ -241,7 +247,8 @@
     $('step3-kpis').innerHTML = tiles.map(([name, value, sub, cls = '']) =>
       `<div class="kpi ${cls}"><div class="k">${name}</div><div class="v">${value}</div><div class="s">${sub}</div></div>`).join('');
     const readiness = run.coverage === 'snapshot' ? 'Coverage 代表該快照已有結果的題數，搜尋是否完成依實驗階段標示。' : '';
-    $('step3-kpi-note').textContent = `${scope}。分數與改善量以題目等權平均。同 Level 指相同 Level 上限下的可達最小 AND 數。 ${readiness}`;
+    const scoring = run.score_mode === 'uncapped' ? '固定 VBS 單點採未封頂分數。' : '';
+    $('step3-kpi-note').textContent = `${scope}。分數與改善量以題目等權平均。同 Level 指相同 Level 上限下的可達最小 AND 數。 ${scoring} ${readiness}`;
   }
 
   function headline(run) {
@@ -255,7 +262,7 @@
   function renderVersions() {
     $('step3-versions').hidden = !!ui.case;
     const versions = new Map(ui.index.versions.map((v) => [v.id, v]));
-    const rows = ui.index.experiments.map((e) => {
+    const row = (e) => {
       const a = headline(e);
       return [
         `<a href="${esc(url(null, e.id, 'base'))}" ${e.id === ui.run?.id ? 'aria-current="true"' : ''}>${esc(e.label)}</a>`,
@@ -264,16 +271,81 @@
         `${duration(a.runtime)}${a.timed && a.timed < a.n ? `（${a.timed}/${a.n} 題）` : ''}`,
         esc(statusLabel(e)),
       ];
-    });
-    $('step3-version-table').innerHTML = table([
+    };
+    const headers = [
       '實驗', 'Input Pool', 'Baseline', 'Benchmark Coverage', 'Baseline Score', 'Final Score',
       'Δ Score', 'Runtime', '狀態',
-    ], rows);
+    ];
+    $('step3-version-table').innerHTML = table(headers, ui.index.experiments.filter((e) => !supplementaryV6(e)).map(row));
+    const more = ui.index.experiments.filter(supplementaryV6);
+    $('step3-v6-more').hidden = !more.length;
+    $('step3-v6-more-label').textContent = `V6 延伸研究與對照（${more.length} 組）`;
+    $('step3-v6-table').innerHTML = table(headers, more.map(row));
     $('step3-algorithms').innerHTML = [...versions.values()].map((v) => {
       const note = v.id === ui.run?.version ? `<p class="sub">${esc(ui.run.detail)}</p>` : '';
       return `<details ${v.id === ui.run?.version ? 'open' : ''}><summary>${esc(v.name)}</summary>
         <p>${esc(v.description)}</p>${note}</details>`;
     }).join('');
+  }
+
+  const roundLabel = (n) => n ? `第 ${n} 輪` : 'P_start';
+  const roundOptions = (rounds) => rounds.map(({ round }) =>
+    `<option value="${round}">${roundLabel(round)}</option>`).join('');
+
+  function drawRoundChart() {
+    const graph = $('step3-round-chart');
+    const rounds = ui.data?.rounds;
+    if ($('step3-rounds').hidden || !rounds?.length || !graph.clientWidth) return;
+    const width = graph.clientWidth, height = 174;
+    const left = 53, right = width - 18, top = 28, bottom = 143;
+    const base = rounds[0].score;
+    const end = rounds.at(-1).round;
+    const maxGain = Math.max(rounds.at(-1).score - base, .01);
+    const x = (round) => left + (right - left) * round / Math.max(1, end);
+    const y = (gain) => bottom - (bottom - top) * gain / maxGain;
+    const ticks = Array.from({length: 4}, (_, i) => maxGain * i / 3);
+    const stride = width < 500 ? 5 : 2;
+    const points = rounds.map(({round, score}) => `${x(round)},${y(score - base)}`).join(' ');
+    graph.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="各輪相對 P_start 的累計 Fixed VBS 增益">
+      <text x="${left}" y="13">累計分數增益</text>
+      ${ticks.map((tick) => `<line class="round-grid" x1="${left}" x2="${right}" y1="${y(tick)}" y2="${y(tick)}"/>
+        <text text-anchor="end" x="${left - 7}" y="${y(tick) + 4}">${fmt(tick, 3)}</text>`).join('')}
+      <polyline class="round-score" points="${points}"/>
+      ${rounds.map(({round, score}) => {
+        const selected = ui.round === round;
+        return `<circle class="round-dot${selected ? ' round-selected' : ''}" data-round="${round}" cx="${x(round)}"
+          cy="${y(score - base)}" r="${selected ? 5 : 3.5}"><title>${roundLabel(round)} · ${fmt(score, 4)}</title></circle>
+          ${round % stride === 0 || round === end ? `<text x="${x(round)}" y="${bottom + 19}" text-anchor="middle">${round}</text>` : ''}`;
+      }).join('')}
+    </svg>`;
+  }
+
+  function renderRounds() {
+    const rounds = ui.data?.rounds;
+    $('step3-rounds').hidden = !!ui.case || !rounds?.length;
+    if ($('step3-rounds').hidden) return;
+    const input = $('step3-round');
+    input.innerHTML = roundOptions(rounds);
+    const wave = rounds[ui.round ?? rounds.at(-1).round] || rounds.at(-1);
+    ui.round = wave.round;
+    input.value = String(wave.round);
+    drawRoundChart();
+    const added = wave.entries.reduce((total, entry) => total + entry.added, 0);
+    $('step3-round-note').innerHTML = `<strong>${roundLabel(wave.round)} · ${fmt(wave.score, 4)} 分</strong> · ` +
+      `累計 ${tone(wave.score - rounds[0].score)}` + (wave.round ?
+        ` · 本輪 ${tone(wave.gain)} · ${wave.entries.length} 題完成 · ${added} 個新前緣點 · worker ${duration(wave.seconds)}` : '');
+    $('step3-round-cases').hidden = !wave.entries.length;
+    const rows = [...wave.entries].sort((a, b) => b.gain - a.gain || a.case.localeCompare(b.case));
+    $('step3-round-table').innerHTML = table(['Benchmark', 'Fixed VBS', '本輪增益', '前緣點', '本輪新點', 'Worker 時間'],
+      rows.map((entry) => [
+        `<a href="${esc(url(entry.case))}&amp;round=${wave.round}">${esc(entry.case)}</a>`,
+        fmt(entry.score, 4), delta(entry.gain), count(entry.points), count(entry.added), duration(entry.seconds),
+      ]));
+  }
+
+  function caseRound() {
+    const value = params().get('round');
+    return value !== null && /^\d+$/.test(value) ? ui.data?.rounds?.[Number(value)] : null;
   }
 
   const columns = [
@@ -448,6 +520,7 @@
     }
     const token = ++ui.detailGeneration;
     $('step3-detail-meta').textContent = '正在載入前緣…';
+    $('step3-case-round-label').hidden = $('step3-case-round-note').hidden = true;
     $('step3-legend').replaceChildren();
     $('step3-regions').replaceChildren();
     $('step3-trace').replaceChildren();
@@ -502,7 +575,14 @@
     const versions = ui.index.experiments.filter((e) => e.id !== run.id && e.evaluated_cases.includes(ui.case));
     for (const [i, e] of versions.entries()) {
       series.push({ key: `overlay:${e.id}`, label: e.label, points: toPoints(overlays[e.id]?.series?.final),
-        on: ui.overlays.has(e.id), overlay: true, color: color[(i + 2) % color.length], dash: '6 3' });
+        on: ui.overlays.has(e.id), overlay: true, supplementary: supplementaryV6(e),
+        color: color[(i + 2) % color.length], dash: '6 3' });
+    }
+    const wave = caseRound();
+    if (wave && detail.rounds) {
+      const snapshot = detail.rounds.findLast(([index]) => index <= wave.round);
+      series.push({ key: 'round', label: roundLabel(wave.round), points: toPoints(snapshot?.[1] || local.base),
+        on: true, color: color[2], dash: '8 4' });
     }
     series.push({ key: ui.baseline, label: run.baselines[ui.baseline], points: base,
       on: true, color: color[0], major: true });
@@ -527,11 +607,18 @@
       `${statuses[row.status] || row.status} · ${row.method || ui.run.label}` :
       ui.data.planned_cases.includes(ui.case) ? '此題仍在等候已驗證的結果。' : '此題未納入所選實驗。';
     $('step3-detail-meta').textContent = scope;
-    $('step3-legend').innerHTML = series.map((g) => {
+    const legend = $('step3-legend');
+    const expanded = legend.querySelector('.step3-v6-legend')?.open;
+    const legendButton = (g) => {
       const on = enabled(g);
       return `<button class="lg${on ? '' : ' off'}" type="button" data-series="${esc(g.key)}" aria-pressed="${on}">
         <span class="sw line" style="background:${g.color}"></span>${esc(g.label)}</button>`;
-    }).join('');
+    };
+    const extra = series.filter((g) => g.supplementary);
+    legend.innerHTML = series.filter((g) => !g.supplementary).map(legendButton).join('') +
+      (extra.length ? `<details class="step3-v6-legend" ${expanded || extra.some((g) => g.on) ? 'open' : ''}>
+        <summary>V6 延伸研究前緣（${extra.length}）</summary><div class="legend">${extra.map(legendButton).join('')}</div></details>` : '');
+    renderCaseRound();
     $('step3-log').checked = ui.log;
     Step3Chart.update(series.filter((g) => enabled(g) && g.points.length), ui.point, ui.log, selectPoint, reset);
     renderRegions(base, final);
@@ -540,6 +627,25 @@
     else $('step3-trace').innerHTML = message(final.length ?
       '點擊前緣座標查看同 Level 比較與可用 lineage。新增非支配點以環形標記顯示。' :
       '選擇有已驗證前緣的實驗，即可比較新增點。');
+  }
+
+  function renderCaseRound() {
+    const { detail } = ui.detail;
+    const label = $('step3-case-round-label'), note = $('step3-case-round-note');
+    const input = $('step3-case-round');
+    label.hidden = !detail.rounds?.length;
+    const wave = caseRound();
+    note.hidden = label.hidden || !wave;
+    if (label.hidden) return;
+    input.innerHTML = '<option value="">最終結果</option>' + roundOptions(ui.data.rounds);
+    input.value = wave ? String(wave.round) : '';
+    if (!wave) return;
+    const last = detail.rounds.findLast(([round]) => round <= wave.round)?.[0] ?? 0;
+    const entry = ui.data.rounds[last].entries.find(({case: id}) => id === ui.case);
+    const score = entry?.score ?? ui.data.rows.find((row) => row.case === ui.case).comparisons.base.base;
+    const carried = last < wave.round ? ` · 本輪沿用${roundLabel(last)}前緣` : '';
+    note.textContent = `${roundLabel(wave.round)} · Fixed VBS ${fmt(score, 4)}${carried}` +
+      (last === wave.round && entry ? ` · 本輪 ${delta(entry.gain)} · 新增 ${count(entry.added)} 點` : '');
   }
 
   function renderRegions(base, final) {
@@ -711,10 +817,28 @@
     location.hash = url(ui.case, id, store.get(`step3-baseline:${id}`, 'base'));
   });
   $('step3-baseline').addEventListener('change', (ev) => {
-    store.set(`step3-baseline:${ui.run.id}`, ev.target.value);
-    location.hash = url(ui.case, ui.run.id, ev.target.value);
+    const id = $('step3-experiment').value;
+    store.set(`step3-baseline:${id}`, ev.target.value);
+    const round = caseRound();
+    location.hash = url(ui.case, id, ev.target.value) + (round ? `&round=${round.round}` : '');
   });
   $('step3-refresh').addEventListener('click', () => refresh(true));
+  $('step3-round').addEventListener('change', (ev) => {
+    ui.round = Number(ev.target.value);
+    renderRounds();
+  });
+  $('step3-round-chart').addEventListener('click', (ev) => {
+    const dot = ev.target.closest('[data-round]');
+    if (!dot) return;
+    ui.round = Number(dot.dataset.round);
+    renderRounds();
+  });
+  new ResizeObserver(drawRoundChart).observe($('step3-round-chart'));
+  $('step3-case-round').addEventListener('change', (ev) => {
+    ui.point = '';
+    ui.hidden.delete('round');
+    location.hash = url(ui.case) + (ev.target.value ? `&round=${ev.target.value}` : '');
+  });
   $('step3-case').addEventListener('change', (ev) => { location.hash = url(ev.target.value); });
   $('step3-prev').addEventListener('click', () => caseStep(-1));
   $('step3-next').addEventListener('click', () => caseStep(1));

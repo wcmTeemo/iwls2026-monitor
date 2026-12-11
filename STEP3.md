@@ -9,7 +9,7 @@ python3 scripts/export_step3.py
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-開啟 [第三步總覽](http://localhost:8765/#step=step3) 或 [V5 ex255 前緣與 trace](http://localhost:8765/#step=step3&case=ex255&exp=v5-study)。第三步網址可帶 `case`、`exp` 和 `base`。
+開啟 [第三步總覽](http://localhost:8765/#step=step3) 或 [正式搜尋 ex259 第一輪前緣](http://localhost:8765/#step=step3&case=ex259&exp=r18-production&round=1)。第三步網址可帶 `case`、`exp` 和 `base`。正式搜尋的單題網址也接受 `round`。
 
 Runner 寫入實驗報告後，由 exporter 產生 `data/cross_aig/`。Dashboard 開頁及每五分鐘檢查快照，也可按「重新載入快照」。GitHub Pages 的公開資料則來自已推送到 `main` 的檔案。網頁重新載入只讀既有 JSON。
 
@@ -19,13 +19,14 @@ Runner 寫入實驗報告後，由 exporter 產生 `data/cross_aig/`。Dashboard
 python3 scripts/export_step3.py --source-root ../iwls2026-ls-contest --version v5
 python3 scripts/export_step3.py --experiment v5-study
 python3 scripts/export_step3.py --source-root ../iwls2026-ls-contest --version v6
+python3 scripts/export_step3.py --experiment r18-production
 ```
 
 V5 study 發布新的 `matched_budget_results.csv`、`frontier_comparison.csv`、`verified_aig_outputs.csv`、`crossover_trace.jsonl` 和報告後，執行第一條 V5 指令。已發布的 PO profiles 會提供 parent timing、cone 面積與 cone sharing。沒有逐 PO hybrid timing 時該欄顯示空值。Exporter 使用已完成的評估輸出，遇到更新中的報告會保留先前有效的實驗快照。搜尋宣告完畢且評估報告還在產生時，首次匯入的實驗會顯示待評估。
 
 ## 分數與實驗範圍
 
-Dashboard 的固定 VBS 分數在官方前緣每個 Level 約束取可達最小 AND 數。單個 Level 的比值計分取整數並以 100 封頂，再取該題 Level 的平均。Exporter 也用 Evaluation Engine 的原始未封頂公式核對舊有報告，所以可辨認資料來源的評分方式。已評估題數及全賽覆蓋都會顯示。類別篩選套用在總覽，直接開啟單題時仍可查閱該題。
+Dashboard 的固定 VBS 分數在官方前緣每個 Level 約束取可達最小 AND 數。各點的分數先取整數，再平均為單題分數。歷史研究的單點分數以 100 封頂。r18 正式搜尋採原始 evaluator 的未封頂公式。已評估題數及全賽覆蓋都會顯示。類別篩選套用在版本和逐題總覽，正式搜尋的逐輪曲線固定使用全部 100 題。
 
 同 Level 面積縮減比較相同 Level 上限 D 下的最小可達面積。逐題值取兩條前緣轉折點上的最大縮減比例。Baseline 無可行電路的上限計為新增時序覆蓋。零面積 baseline 的百分比留空。分數、最小 Level、全域最小 AND 和同 Level 縮減都採題目等權。Runtime 加總有量測的 worker 時間，各實驗的前處理和搜尋計費方式顯示在版面或實驗說明中。
 
@@ -37,7 +38,8 @@ Dashboard 的固定 VBS 分數在官方前緣每個 Level 約束取可達最小 
 | V4 | D 快照 100 題、Focused 凍結對照 8 題、R11 pilot 5 題 | adaptive 報告標為階段快照，另兩組採各自的完成或凍結報告 |
 | Focused | 8 題 | V4 ∪ F，支援凍結 V4 或 Stage 2 Union baseline，另有配對實驗 |
 | V5 | P1 study 的 M7、M0 各 8 題，P1 smoke 的 M7、M0 各 2 題 | 各組使用自己的預算與覆蓋。P1 study 有逐點 trace 與部分 PO 診斷 |
-| V6 | 原 P1 與獨立 R11 P1-new，共 29 個方法／池組合與 68 筆逐題結果 | 預設顯示 P1 全域 PO 擷取的 8 題。R11 全域 PO 擷取獨立顯示其 3 題 |
+| V6 | 原 P1 與獨立 R11 P1-new，共 29 個方法／池組合與 68 筆逐題結果 | 版本總表保留 P1 全域 PO 擷取、P1 T3 交錯及 R11 全域 PO 擷取。其餘組合可展開 |
+| r18 正式搜尋 | 100 題，22 輪，共 687 筆逐題快照 | 從 P_start 出發。每輪結束後以最新前緣回算 100 題分數，未參與的題目沿用最近的快照 |
 
 舊版本缺逐點 lineage 的位置會顯示缺資料。Focused 聯集及凍結 V4 的報告缺該聯集逐題 runtime，配對實驗已有 runtime 時會另列。V5 的矩陣使用實測 base cone pair 資料，輸出群組取實際共同替換的 PO。公開 schema 限定前緣座標、彙總統計和經篩選的文字標籤。V5 importer 只採獨立 P1。
 
@@ -51,8 +53,8 @@ V6 exporter 只採凍結後的獨立 P1 與 P1-new。它核對預算、基準與
 | --- | --- |
 | `index.json` | `versions`、`experiments`、`status`、`updated`、`baselines`、計畫題數、coverage、各類別摘要及資料指標 |
 | `references/<hash>.json` | 題目類別、官方 VBS、Stage 2 Union 前緣 |
-| `summaries/<hash>.json` | `planned_cases`、逐題 metrics 和診斷、同預算／階段證據 `evidence`、逐題前緣索引 `details` |
-| `frontiers/<hash>.json` | `case`、各 baseline 和結果 `series`、可選 trace 索引 |
+| `summaries/<hash>.json` | `planned_cases`、逐題 metrics 和診斷、同預算／階段證據 `evidence`、逐題前緣索引 `details`、正式搜尋的 `rounds` 摘要 |
+| `frontiers/<hash>.json` | `case`、各 baseline 和結果 `series`、可選 trace 索引與逐輪前緣 |
 | `traces/<hash>.json` | 由 series 與座標索引的匿名 parent、PO timing／cone、驗證狀態、lineage、經選定的 ABC command 序列和矩陣索引 |
 | `matrices/<hash>.json` | PO pair 的 shared AND、Jaccard、joint area，以及來源記錄提供的群組資訊 |
 

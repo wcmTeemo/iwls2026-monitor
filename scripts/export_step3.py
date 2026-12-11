@@ -53,6 +53,9 @@ STATS = {
     "seconds_verification": ("驗證秒數", "sum"),
     "seconds_feedback": ("donor feedback 秒數", "sum"),
     "shared_index_seconds": ("共享 index 建置秒數", "sum"),
+    "production_cliffs": ("改善的既有 Cliff 區間", "sum"),
+    "production_gaps": ("改善的 Cliff 間整數 Level 約束", "sum"),
+    "production_historical": ("含歷史 donor 的最終新點", "sum"),
 }
 METHODS = {
     "M0": "ABC-only", "M1": "Focused PO / MILP（視版本）",
@@ -78,6 +81,7 @@ class Reports:
         self.source = source.resolve()
         self.files = {}
         self.used = {}
+        self.hashes = {}
 
     def begin(self):
         self.used = {}
@@ -90,7 +94,8 @@ class Reports:
         stamp = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns)
         cache_key = (name, kind)
         if cache_key not in self.files or self.files[cache_key][0] != stamp:
-            contents = path.read_text(encoding="utf-8")
+            raw = path.read_bytes()
+            contents = raw.decode("utf-8")
             after = path.stat()
             if stamp != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns):
                 raise Unavailable("report changed while being read")
@@ -107,6 +112,7 @@ class Reports:
             else:
                 data = json.loads(contents)
             self.files[cache_key] = stamp, data
+            self.hashes[name] = hashlib.sha256(raw).hexdigest()
         self.used[name] = stamp
         return self.files[cache_key][1]
 
@@ -167,9 +173,9 @@ def fixed_score(points, reference, capped=True):
     return sum(totals) / len(totals) if totals else None
 
 
-def compare(base, final, reference):
-    base_score = fixed_score(base, reference)
-    final_score = fixed_score(final, reference)
+def compare(base, final, reference, capped=True):
+    base_score = fixed_score(base, reference, capped)
+    final_score = fixed_score(final, reference, capped)
     gain = final_score - base_score if base_score is not None else None
     rates = []
     if base and final:
@@ -207,7 +213,7 @@ def checked_cases(rows, expected):
 
 
 class Experiment:
-    def __init__(self, spec, refs, planned=REF_SET, status="frozen", coverage="completed"):
+    def __init__(self, spec, refs, planned=REF_SET, status="frozen", coverage="completed", capped=True):
         self.spec = spec
         self.refs = refs
         self.planned = sorted(planned)
@@ -216,6 +222,7 @@ class Experiment:
             raise ValueError("invalid planned cases")
         self.status = status
         self.coverage = coverage
+        self.capped = capped
         self.rows = {}
         self.details = {}
         self.baselines = {"base": spec["baseline"]}
@@ -223,6 +230,8 @@ class Experiment:
         self.trace = {}
         self.matrices = {}
         self.series = {"final": spec["label"]}
+        self.rounds = []
+        self.round_fronts = {}
 
     def add(self, case, base, final, runtime=None, method=None, status="verified",
             stats=None, alternatives=None, stages=None):
@@ -230,7 +239,7 @@ class Experiment:
             raise ValueError("unexpected case, duplicate row or empty evaluated frontier")
         comparisons, series = {}, {"final": final}
         for key, points in {"base": base, **(alternatives or {})}.items():
-            comparisons[key] = compare(points, final, self.refs[case])
+            comparisons[key] = compare(points, final, self.refs[case], self.capped)
             series[key] = points
         series.update(stages or {})
         self.rows[case] = dict(case=case, runtime=number(runtime), method=method,
@@ -241,7 +250,7 @@ class Experiment:
 
     def arm(self, case, key, label, control, base, final, runtime=None,
             budget=None, same_pool=None, extra=None, context=None):
-        metrics = compare(base, final, self.refs[case])
+        metrics = compare(base, final, self.refs[case], self.capped)
         self.evidence.append(dict(case=case, arm=key, label=label, control=control,
                                   budget=number(budget), same_pool=same_pool,
                                   gain=metrics["gain"], same_level=metrics["same_level"],
@@ -811,6 +820,98 @@ def public_trace(data):
                 structure=optional_num(data.get("structure", {}), STRUCTURE), lineage=stages)
 
 
+def production(spec, reports, shared, refs):
+    """Reconstruct each frozen production round and publish only scores and coordinates."""
+    folder = "r18_stage3_production/"
+    manifest = reports.read(folder + "experiment_manifest.json")
+    freeze = reports.read(folder + "search_freeze.json")
+    if (manifest["search_frozen"] is not True or manifest["coverage"] != len(REF_SET) or
+            manifest["search_freeze_sha256"] != reports.hashes[folder + "search_freeze.json"]):
+        raise Unavailable("production run is not frozen")
+
+    def sealed(name, kind="json", hashes=manifest["artifacts"]):
+        report = reports.read(folder + name, kind)
+        if hashes[name] != reports.hashes[folder + name]:
+            raise ValueError("production artifact does not match its freeze")
+        return report
+
+    scores = sealed("benchmark_scores.csv", "csv")
+    overall = {row["pool"]: row for row in sealed("overall_comparison.csv", "csv")}
+    ledger = sealed("ledger.json", hashes=freeze["sha256"])
+    selected = {}
+    for series in ("r18", "p-base", "p-start", "production-final"):
+        rows = [row for row in scores if row["pool"] == series]
+        checked_cases(rows, REF_SET)
+        selected[series] = {row["case"]: row for row in rows}
+        for row in rows:
+            verify_score(front(json.loads(row["coordinates"])), refs[row["case"]], row["fixed_vbs_score"])
+    if set(ledger["cases"]) != set(REF_SET) or ledger["pending_wave"]:
+        raise Unavailable("production ledger is incomplete")
+    count_rounds = natural(ledger["round"])
+    waves = [[] for _ in range(count_rounds)]
+    run = Experiment(spec, refs, capped=False)
+    run.baselines.update({"r18": "r18 standalone", "p-base": "Historical Pareto Union"})
+    for case in REF_SET:
+        seed = front(json.loads(selected["p-start"][case]["coordinates"]))
+        report = selected["production-final"][case]
+        final = front(json.loads(report["coordinates"]))
+        previous, elapsed = seed, 0.0
+        entry = ledger["cases"][case]
+        rounds = entry["history"]
+        if not rounds or rounds[0]["round"] != 1 or len(rounds) != entry["rounds"]:
+            raise Unavailable("case round history is incomplete")
+        run.round_fronts[case] = []
+        for attempt in rounds:
+            index = natural(attempt["round"])
+            name = f"cases/{case}/snapshots/round-{index:02d}.json"
+            snapshot = sealed(name, hashes=freeze["sha256"])
+            if (not 0 < index < count_rounds or snapshot["case"] != case or snapshot["round"] != index or
+                    snapshot["status"] != attempt["outcome"] or
+                    snapshot["status"] not in ("completed", "budget_exhausted")):
+                raise ValueError("invalid production snapshot")
+            raw = snapshot["frontier"]
+            if any([p["level"], p["area"]] not in seed and
+                   p.get("verified") != "official_truth" for p in raw):
+                raise ValueError("unverified snapshot point")
+            points = front(raw)
+            if not points or front(points + previous) != points:
+                raise ValueError("production snapshot regressed")
+            metrics = compare(previous, points, refs[case], capped=False)
+            total_time = number(snapshot["cumulative_seconds"])
+            if total_time < elapsed:
+                raise ValueError("production snapshot time regressed")
+            waves[index].append(dict(case=case, score=metrics["final"], gain=metrics["gain"],
+                                     added=metrics["new_points"], points=len(points), seconds=total_time - elapsed))
+            run.round_fronts[case].append([index, points])
+            previous, elapsed = points, total_time
+        if previous != final or abs(elapsed - entry["used"]) > EPS:
+            raise ValueError("last production snapshot disagrees with final report")
+        run.add(case, seed, final, elapsed, "G1/G2 · T3 · ABC", stats={
+            "production_cliffs": report["repaired_cliffs"],
+            "production_gaps": report["repaired_gap_deadlines"],
+            "production_historical": report["historical_donor_points"],
+        }, alternatives={key: front(json.loads(selected[key][case]["coordinates"]))
+                         for key in run.baselines if key != "base"})
+
+    scores = {case: row["comparisons"]["base"]["base"] for case, row in run.rows.items()}
+    cumulative = sum(scores.values()) / len(REF_SET)
+    if abs(cumulative - number(overall["p-start"]["fixed_vbs_score"])) > EPS:
+        raise ValueError("production baseline score differs")
+    run.rounds.append(dict(round=0, score=cumulative, gain=0, seconds=0, entries=[]))
+    for index, entries in enumerate(waves[1:], 1):
+        if not entries or len({row["case"] for row in entries}) != len(entries):
+            raise ValueError("missing or duplicate round participants")
+        for row in entries:
+            scores[row["case"]] = row["score"]
+        score = sum(scores.values()) / len(REF_SET)
+        run.rounds.append(dict(round=index, score=score, gain=score - cumulative,
+                               seconds=sum(row["seconds"] for row in entries), entries=entries))
+        cumulative = score
+    if abs(cumulative - number(overall["production-final"]["fixed_vbs_score"])) > EPS:
+        raise ValueError("last production round score differs")
+    return run
+
+
 def public(spec, reports, shared, refs):
     doc = reports.read(f"public_step3/{spec['id']}.json")
     if (doc["track"] != "independent" or doc["publication"] != "approved" or doc["status"]
@@ -843,7 +944,7 @@ def public(spec, reports, shared, refs):
 
 
 ADAPTERS = {"v1": v1, "v2": v2, "v3": v3, "v4": v4, "v4-pilot": v4_pilot, "cliff": cliff,
-            "focused": focused, "v5": v5, "v6": v6, "public": public}
+            "focused": focused, "v5": v5, "v6": v6, "production": production, "public": public}
 
 
 def json_bytes(doc):
@@ -951,11 +1052,19 @@ def export(source, manifest, version=None, experiment=None):
                     if "matrix_key" in item:
                         item["matrix_ref"] = matrices[item.pop("matrix_key")]
                 trace_files[case] = object_file(DEST, "traces", traces)
-            details = {case: object_file(DEST, "frontiers", {"case": case, "series": series,
-                       "trace": trace_files.get(case)}) for case, series in run.details.items()}
+            details = {}
+            for case, series in run.details.items():
+                detail = {"case": case, "series": series, "trace": trace_files.get(case)}
+                if case in run.round_fronts:
+                    detail["rounds"] = run.round_fronts[case]
+                details[case] = object_file(DEST, "frontiers", detail)
             data = {"rows": list(run.rows.values()), "evidence": run.evidence, "details": details,
                     "planned_cases": run.planned}
+            if run.rounds:
+                data["rounds"] = run.rounds
             info = {k: spec[k] for k in ("id", "version", "label", "input", "detail")}
+            if not run.capped:
+                info["score_mode"] = "uncapped"
             previous[key] = {**info, "status": run.status, "coverage": run.coverage, "updated": updated,
                              "planned": len(run.planned), "evaluated": len(run.details),
                              "evaluated_cases": sorted(run.details), "rollups": rollups(run, categories),

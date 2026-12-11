@@ -112,19 +112,38 @@
         <div class="controls step3-controls">
           <label><input id="step3-log" type="checkbox" checked> AND 數用對數軸</label>
           <label>第一步參考池 <select id="step3-pool"></select></label>
+          <label id="step3-case-round-label" hidden>搜尋輪次 <select id="step3-case-round"></select></label>
           <button type="button" id="step3-zoom-in" aria-label="放大 Pareto 圖">＋</button>
           <button type="button" id="step3-zoom-out" aria-label="縮小 Pareto 圖">−</button>
           <button type="button" id="step3-reset">重設視野</button>
         </div>
+        <p class="sub" id="step3-case-round-note" aria-live="polite" hidden></p>
         <div id="step3-legend" class="legend" aria-label="前緣圖例"></div>
         <div id="step3-chart" class="chart zoomable"></div>
         <div id="step3-regions"></div>
         <section id="step3-trace" aria-label="Pareto 點與 lineage"></section>
       </section>
+      <section class="card" id="step3-rounds" hidden>
+        <div class="detail-head">
+          <h2>r18 正式搜尋 · 每輪進展</h2>
+          <label>輪次 <select id="step3-round"></select></label>
+        </div>
+        <p class="sub">以 P_start 起跑並在凍結後回算。每輪以 100 題為分母，未排入該輪的題目沿用最近前緣。單點固定 VBS 分數保留超過 100 的原值。</p>
+        <div id="step3-round-chart" class="step3-round-chart"></div>
+        <p id="step3-round-note" aria-live="polite"></p>
+        <details id="step3-round-cases">
+          <summary>本輪逐題結果</summary>
+          <div class="table-wrap tall"><table id="step3-round-table"></table></div>
+        </details>
+      </section>
       <section class="card" id="step3-versions" hidden>
         <h2>演算法版本比較</h2>
-        <p class="sub">分數採各實驗可評估題目的算術平均。Coverage 以整場 100 題為分母，並標出實際研究範圍。</p>
+        <p class="sub">分數採各實驗可評估題目的算術平均。Coverage 以整場 100 題為分母。r18 正式搜尋使用未封頂固定 VBS，歷史研究使用單點 100 分封頂。</p>
         <div class="table-wrap"><table id="step3-version-table"></table></div>
+        <details id="step3-v6-more" hidden>
+          <summary id="step3-v6-more-label"></summary>
+          <div class="table-wrap"><table id="step3-v6-table"></table></div>
+        </details>
         <div id="step3-algorithms" class="step3-algorithms"></div>
       </section>
       <section class="card" id="step3-benchmarks" hidden>

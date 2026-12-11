@@ -129,13 +129,37 @@ class SnapshotTests(unittest.TestCase):
             self.assertEqual(sum(c["n"] for c in exp["rollups"].values()), exp["evaluated"])
             rows = {r["case"]: r for r in data["rows"]}
             self.assertEqual(set(rows), set(rows).intersection(data["planned_cases"]))
+            carried_scores = {case: r["comparisons"]["base"]["base"] for case, r in rows.items()} if data.get("rounds") else {}
+            participation = {}
+            for wave_number, wave in enumerate(data.get("rounds", [])):
+                self.assertEqual(wave_number, wave["round"])
+                participation[wave_number] = {entry["case"]: entry for entry in wave["entries"]}
+                self.assertEqual(len(participation[wave_number]), len(wave["entries"]))
+                for case, entry in participation[wave_number].items():
+                    self.assertAlmostEqual(entry["score"] - carried_scores[case], entry["gain"])
+                    carried_scores[case] = entry["score"]
+                self.assertAlmostEqual(sum(carried_scores.values()) / len(REF_SET), wave["score"])
+                self.assertAlmostEqual(sum(e["seconds"] for e in wave["entries"]), wave["seconds"])
             for case, name in data["details"].items():
                 detail = load(name, "frontier")
                 self.assertEqual(case, detail["case"])
                 for points in detail["series"].values():
                     self.assertEqual(front(points), points)
                 for key, metrics in rows[case]["comparisons"].items():
-                    self.assertEqual(compare(detail["series"][key], detail["series"]["final"], catalog[case]["official"]), metrics)
+                    self.assertEqual(compare(detail["series"][key], detail["series"]["final"], catalog[case]["official"],
+                                             capped=exp.get("score_mode") != "uncapped"), metrics)
+                if participation:
+                    self.assertEqual([n for n, _ in detail["rounds"]],
+                                     [n for n, entries in participation.items() if case in entries])
+                    previous = detail["series"]["base"]
+                    for wave_number, points in detail["rounds"]:
+                        self.assertEqual(front(points + previous), points)
+                        metrics = compare(previous, points, catalog[case]["official"], capped=False)
+                        entry = participation[wave_number][case]
+                        self.assertAlmostEqual(metrics["final"], entry["score"])
+                        self.assertEqual(metrics["new_points"], entry["added"])
+                        previous = points
+                    self.assertEqual(previous, detail["series"]["final"])
                 if detail["trace"]:
                     for key, trace in load(detail["trace"], "traces").items():
                         series, level, area = key.split(":")

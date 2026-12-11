@@ -225,6 +225,16 @@ h2.big small { font-size: 13px; font-weight: 400; margin-left: 8px; }
 .step3-algorithms summary { cursor: pointer; font-weight: 600; }
 .step3-algorithms p { margin: 6px 0; }
 #step3-version-table [aria-current] { font-weight: 700; }
+#step3-v6-more, #step3-round-cases { margin-top: 10px; }
+#step3-v6-more summary, #step3-round-cases summary, .step3-v6-legend summary { cursor: pointer; }
+.step3-v6-legend { flex-basis: 100%; }
+.step3-v6-legend .legend { margin: 6px 0; }
+.step3-round-chart svg { display: block; width: 100%; }
+.step3-round-chart text { fill: var(--muted); font-size: 11px; }
+.step3-round-chart .round-grid { stroke: var(--line); }
+.step3-round-chart .round-score { fill: none; stroke: var(--accent); stroke-width: 2; }
+.step3-round-chart .round-dot { fill: var(--accent); cursor: pointer; }
+.step3-round-chart .round-selected { stroke: var(--fg); stroke-width: 1.5; }
 #step3-results th button { border: 0; padding: 1px 0; background: transparent; color: inherit; font-weight: inherit; }
 #step3-results th button:hover { color: var(--accent); text-decoration: underline; }
 #step3-results tbody tr:hover { background: var(--grid); }

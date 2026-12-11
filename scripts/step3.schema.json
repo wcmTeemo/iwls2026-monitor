@@ -37,6 +37,7 @@
         "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
         "version": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
         "label": {"type": "string"}, "input": {"type": "string"}, "detail": {"type": "string"},
+        "score_mode": {"const": "uncapped"},
         "status": {"enum": ["frozen", "running", "partial", "failed"]},
         "coverage": {"enum": ["completed", "pending", "subset", "snapshot"]},
         "updated": {"type": "string", "format": "date-time"},
@@ -76,8 +77,8 @@
       "required": ["base", "final", "gain", "relative", "base_level", "final_level", "level_gain", "base_area",
                    "final_area", "area_gain", "same_level", "new_points", "timing_points"],
       "properties": {
-        "base": {"type": "number", "minimum": 0, "maximum": 100},
-        "final": {"type": "number", "minimum": 0, "maximum": 100},
+        "base": {"type": "number", "minimum": 0},
+        "final": {"type": "number", "minimum": 0},
         "gain": {"type": "number"}, "relative": {"$ref": "#/definitions/number"},
         "base_level": {"$ref": "#/definitions/count"}, "final_level": {"$ref": "#/definitions/count"},
         "level_gain": {"type": "integer"}, "base_area": {"$ref": "#/definitions/count"},
@@ -114,7 +115,25 @@
         "rows": {"type": "array", "items": {"$ref": "#/definitions/row"}},
         "evidence": {"type": "array", "items": {"$ref": "#/definitions/evidence"}},
         "details": {"type": "object", "propertyNames": {"$ref": "#/definitions/case"},
-                    "additionalProperties": {"$ref": "#/definitions/path"}}
+                    "additionalProperties": {"$ref": "#/definitions/path"}},
+        "rounds": {"type": "array", "items": {"$ref": "#/definitions/round"}}
+      }
+    },
+    "round": {
+      "type": "object", "additionalProperties": false,
+      "required": ["round", "score", "gain", "seconds", "entries"],
+      "properties": {
+        "round": {"$ref": "#/definitions/count"}, "score": {"type": "number"}, "gain": {"type": "number"},
+        "seconds": {"type": "number", "minimum": 0},
+        "entries": {"type": "array", "items": {
+          "type": "object", "additionalProperties": false,
+          "required": ["case", "score", "gain", "added", "points", "seconds"],
+          "properties": {
+            "case": {"$ref": "#/definitions/case"}, "score": {"type": "number"}, "gain": {"type": "number"},
+            "added": {"$ref": "#/definitions/count"}, "points": {"$ref": "#/definitions/count"},
+            "seconds": {"type": "number", "minimum": 0}
+          }
+        }}
       }
     },
     "frontier": {
@@ -122,7 +141,11 @@
       "properties": {
         "case": {"$ref": "#/definitions/case"},
         "series": {"type": "object", "required": ["base", "final"], "additionalProperties": {"$ref": "#/definitions/points"}},
-        "trace": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/path"}]}
+        "trace": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/path"}]},
+        "rounds": {"type": "array", "items": {
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "items": [{"$ref": "#/definitions/count"}, {"$ref": "#/definitions/points"}]
+        }}
       }
     },
     "verification": {"enum": ["verified", "runner", null]},

@@ -1,6 +1,7 @@
 {
-  "default": "v6-e",
+  "default": "r18-production",
   "versions": [
+    {"id":"production","name":"r18 · Stage 3 正式搜尋","description":"從 P_start 出發，在固定 Level 的 Cliff 與 Gap 交錯執行 V5 G1/G2、V6 T3、ABC 與動態 donor feedback。每輪快照於整批搜尋凍結後按同一份固定 VBS 回算。"},
     {"id":"v1","name":"V1 · Local Functional Substitution","description":"跨 AIG structural hashing、功能等價檢查、局部 cone substitution，再以 ABC 後最佳化。"},
     {"id":"v2","name":"V2 · Global Functional Choice Network","description":"建立精確功能等價類，納入補相等價，做全域最小深度擷取並排除循環 choices。"},
     {"id":"v3","name":"V3 · Timing-constrained Global Extraction","description":"以 MILP 擷取、area-flow 與 exact marginal area 更新選擇，並比較多 cone 替換、候選擴充與 ABC-only。"},
@@ -10,6 +11,7 @@
     {"id":"v6","name":"V6 · Adaptive Multi-granularity Pareto Optimization","description":"全域多 donor PO 擷取、局部 NPN cut 改寫、交錯式演化、迭代 area-flow 及有限 equality saturation。公開結果涵蓋獨立 P1 和另列的 R11 P1-new，依各實驗的實際題數比較。"}
   ],
   "experiments": [
+    {"id":"r18-production","version":"production","label":"r18 · Stage 3 Production Final","adapter":"production","input":"r18、歷史前緣與 V7 成果","baseline":"P_start（V7 ∪ ABC-only）","detail":"P_start 包含 r18、我方歷史前緣與已驗證的 V7 成果。搜尋依需要使用歷史 donor。逐輪圖用 P_start 作為起點。"},
     {"id":"v1-old","version":"v1","label":"V1 · 歷史全量","adapter":"v1","input":"Stage 2 Old","baseline":"Stage 2 Old","detail":"歷史輸入快照與後續 Stage 2 Union 不同。Runtime 為逐題實測搜尋時間。"},
     {"id":"v2-a","version":"v2","label":"V2 · Pool A","adapter":"v2","arm":"A","input":"Pool A · Stage 2 New","baseline":"Stage 2 Union","detail":"逐題將已驗證的最小深度擷取點加入共同 baseline。"},
     {"id":"v2-b","version":"v2","label":"V2 · Pool B","adapter":"v2","arm":"B","input":"Pool B · Stage 2 Union 前緣","baseline":"Stage 2 Union","detail":"逐題將已驗證的最小深度擷取點加入共同 baseline。"},
