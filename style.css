@@ -137,7 +137,7 @@ nav.steps a .goto:empty { display: none; }
 .kpi.links .v a { margin-right: 8px; }
 .meter { display: inline-block; width: 70px; height: 6px; border-radius: 3px; background: var(--grid); vertical-align: 1px; overflow: hidden; }
 .meter > span { display: block; height: 100%; }
-.pos-t { color: var(--pos); }
+.pos-t { color: var(--pos); } .neg-t { color: var(--neg); }
 .gainbar { display: inline-block; height: 8px; background: var(--pos); border-radius: 2px; vertical-align: 0; opacity: .8; }
 #overview tbody tr[data-exp] { cursor: pointer; }
 #overview tbody tr[data-exp]:hover { background: var(--grid); }

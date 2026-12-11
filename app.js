@@ -162,13 +162,15 @@ function buildToggles() {
 
 // ---------- focused benchmark (shared by the three steps) ----------
 // Picking a benchmark in any step focuses it: the step tabs then open that benchmark's
-// view in every step, until the chip's ✕ clears it. Step 3 can read FOCUS.get() or
+// view in every step, until the chip's ✕, Esc or any overview ends it. Step 3 can read FOCUS.get() or
 // listen for the 'iwls:focus' event on window.
 const FOCUS = {
   c: store.get('focus', null),
+  last: store.get('focus', null),  // the benchmark seen last: highlighted on the overviews
   get() { return this.c; },
   set(c) {
     if (c === this.c) return;
+    if (c) this.last = c;
     this.c = c;
     store.set('focus', c);
     if (c) {
@@ -224,6 +226,9 @@ function route() {
   const step = p.get('step') || (p.get('case') ? 'evo' : 'pools');
   const c = p.get('case');
   if (c && /^ex[0-9]{3}$/.test(c) && (!S.meta || CATS.of.has(c) || caseList().includes(c))) FOCUS.set(c);
+  // Back on an overview (Esc, a "back" button, a tab, the title): the focus ends there, so
+  // the step tabs lead to the overviews again instead of back into the last benchmark.
+  else if (!c) FOCUS.set(null);
   document.querySelectorAll('nav.steps a').forEach((a) => a.classList.toggle('on', a.dataset.step === step));
   document.body.dataset.step = step;
   for (const id of ['view-pools', 'view-pool-case', 'view-step3', 'view-overview', 'view-bench', 'evo-toggles']) $(id).hidden = true;
@@ -249,7 +254,7 @@ function routeEvo() {
   $('view-bench').hidden = !S.sel;
   document.title = S.sel ? `${S.sel}｜IWLS 2026 重現：演化式後優化` : 'IWLS 2026 重現：演化式後優化';
   renderAll();
-  if (!S.sel && FOCUS.get()) {  // back on the overview: show where the focused row is
+  if (!S.sel && FOCUS.last) {  // back on the overview: show where the last benchmark's row is
     requestAnimationFrame(() => document.querySelector('#cases tr.sel')?.scrollIntoView({ block: 'center' }));
   }
 }
@@ -499,7 +504,7 @@ function renderCases() {
     const m = mean(vs);
     return `<th class="${sortCls(c.key)}">${vs.length ? (isDiff && c.key !== 'nthu' ? sgn(m) : fmt(m)) : '—'}</th>`;
   }).join('') + '</tr></thead>';
-  const body = rows.map((r) => `<tr data-case="${r.case}" class="${r.case === FOCUS.get() ? 'sel' : ''}">` + cols.map((c) => {
+  const body = rows.map((r) => `<tr data-case="${r.case}" class="${r.case === FOCUS.last ? 'sel' : ''}">` + cols.map((c) => {
     const k = sortCls(c.key);
     if (c.key === 'case') return `<td class="l${k}"><b>${esc(r.case)}</b></td>`;
     if (c.key === 'category') return `<td class="l muted${k}">${esc(r.category)}</td>`;
@@ -1011,8 +1016,10 @@ $('help').addEventListener('click', (ev) => { if (ev.target === $('help') || ev.
 
 const visible = (el) => el && el.offsetParent !== null;
 document.addEventListener('keydown', (ev) => {
-  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.defaultPrevented) return;
   const tag = ev.target.tagName;
+  // Space/Enter on a focused button or link belongs to it, not to the page shortcuts.
+  if ((ev.key === ' ' || ev.key === 'Enter') && (tag === 'BUTTON' || tag === 'A')) return;
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
     if (ev.key === 'Escape') ev.target.blur();
     return;

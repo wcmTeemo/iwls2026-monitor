@@ -141,7 +141,7 @@ const POOLS = (() => {
       `<th class="${i < 2 ? 'l' : ''}" data-key="${c.key}">${c.color ? `<span class="sw" style="background:${c.color}"></span>` : ''}${esc(c.label)}${arrow(c.key)}</th>`).join('') + '</tr></thead>';
     // Average row, focused benchmark highlighted, cells shaded by score (heat() from app.js).
     const shade = (v) => (typeof heat === 'function' ? heat(v, 'score') : '');
-    const focus = window.FOCUS?.get();
+    const focus = window.FOCUS?.last;
     const avg = '<tr class="avg"><th class="l">平均（' + rows.length + ' 題）</th><th></th>' + shown().map((p) => {
       const vs = rows.map((r) => r[p.id]).filter((x) => x && x.seeds).map((x) => x.score);
       return `<th>${vs.length ? fmt(mean(vs)) : '—'}</th>`;

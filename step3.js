@@ -28,6 +28,8 @@
   const count = (n) => finite(n) ? n.toLocaleString('en-US') : '—';
   const pct = (n) => finite(n) ? `${fmt(n * 100, 2)}%` : '—';
   const delta = (n, d = 4) => sgn(n, d);
+  // Same text as delta(), coloured by sign (green = better, orange = worse). Used outside the tables.
+  const tone = (n, d = 4) => finite(n) && n !== 0 ? `<span class="${n > 0 ? 'pos-t' : 'neg-t'}">${sgn(n, d)}</span>` : delta(n, d);
   const duration = (n) => finite(n) ? n >= 3600 ? `${fmt(n / 3600, 2)} 小時` : `${fmt(n, 2)} 秒` : '—';
   const cell = (text, cls = '') => `<td${cls ? ` class="${cls}"` : ''}>${text}</td>`;
   const table = (headers, rows) => `<thead><tr>${headers.map((h) =>
@@ -226,7 +228,7 @@
       ['Baseline Score', fmt(base, 4), '固定 VBS'],
       ['Final Score', fmt(final, 4), '固定 VBS'],
       ['絕對分數增益', delta(gain), 'Final − Baseline', gain > 0 ? 'pos' : gain < 0 ? 'neg' : ''],
-      ['相對分數增益', pct(relative), '絕對增益 ÷ Baseline'],
+      ['相對分數增益', pct(relative), '絕對增益 ÷ Baseline', relative > 0 ? 'pos' : relative < 0 ? 'neg' : ''],
       ['改善／已評估題數', n ? `${improved} / ${n}` : '—', '以新增非支配點判定'],
       ['新增非支配點', n ? count(rows.reduce((sum, r) => sum + r.new_points, 0)) : '—',
         n ? `其中 ${timing} 個為新增時序覆蓋` : ''],
@@ -370,7 +372,7 @@
     const sorted = [...rows].sort((a, b) => b.gain - a.gain || b.new_points - a.new_points);
     const stagnant = rows.filter((r) => r.new_points === 0).length;
     const flat = rows.filter((r) => r.new_points > 0 && Math.abs(r.gain) < 1e-8).length;
-    const caseLink = (r) => `<a href="${esc(url(r.case))}">${esc(r.case)}</a> ${delta(r.gain)}`;
+    const caseLink = (r) => `<a href="${esc(url(r.case))}">${esc(r.case)}</a> ${tone(r.gain)}`;
     const groups = new Map();
     for (const row of sorted) {
       const c = category(row.case);
@@ -382,7 +384,7 @@
       const gain = meanOf(rs, 'gain');
       return `<div class="step3-gain"><span>${esc(name)} <small>(${rs.length})</small></span>
         <span class="bar" aria-hidden="true"><span style="width:${100 * Math.abs(gain) / magnitude}%;background:var(--${gain < 0 ? 'neg' : 'pos'})"></span></span>
-        <b>${delta(gain)}</b></div>`;
+        <b>${tone(gain)}</b></div>`;
     }).join('');
     const counters = [];
     for (const [key, [label, mode]] of Object.entries(ui.index.stats)) {
@@ -561,7 +563,7 @@
         ${widest ? `<p>最寬 Level 間距 L${widest.left.level} → L${widest.right.level}（${widest.right.level - widest.left.level}）</p>` : ''}
         ${repair?.length ? `<p>Cliff 之前可提前改善 ${repair.map((p) => 'L' + p.level).join('、')}</p>` : ''}</div>
       <div><h3>右側 · 最小 AND</h3><p>${text(areaBase)} → ${text(areaFinal)}</p>
-        <p>面積改善 ${delta(areaBase.ands - areaFinal.ands, 0)} AND</p></div>
+        <p>面積改善 ${tone(areaBase.ands - areaFinal.ands, 0)} AND</p></div>
       </div>${improved.length ? `<p class="sub">可達最小 AND 改善的前緣轉折 Level：${improved.map((p) => p.level).join('、')}</p>` : ''}`;
   }
 
