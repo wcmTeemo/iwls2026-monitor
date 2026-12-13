@@ -59,7 +59,7 @@
   }
 
   function cached(file) {
-    if (!/^(summaries|frontiers|traces|references|matrices)\/[a-f0-9]{24}\.json$/.test(file)) {
+    if (!/^(summaries|frontiers|traces|references|matrices|leaderboards)\/[a-f0-9]{24}\.json$/.test(file)) {
       return Promise.reject(new Error('資料索引格式有誤'));
     }
     if (!ui.loaded.has(file)) ui.loaded.set(file, fetchJSON(root + file).catch((err) => {
@@ -108,8 +108,11 @@
           validateIndex(next, catalog);
           const run = preferred(next);
           if (run) await summary(run);
-          Object.assign(ui, { index: next, catalog, stamp });
+          Object.assign(ui, { index: next, catalog, stamp, leaderboard: null });
           CATS.add(Object.entries(catalog).map(([c, data]) => ({ case: c, category: data.category })));
+        }
+        if (ui.index.leaderboard && !ui.leaderboard) {
+          ui.leaderboard = await cached(ui.index.leaderboard).catch(() => null);
         }
         status.hidden = !manual;
         status.textContent = manual ? '已重新檢查 Dashboard 快照。' : '';
@@ -191,6 +194,7 @@
     $('step3-detail').hidden = !ui.case;
     const rows = evaluatedRows();
     renderKpis(rows);
+    renderLeaderboard();
     renderRounds();
     if (ui.case) {
       loadDetail();
@@ -205,6 +209,22 @@
   function evaluatedRows() {
     return ui.data.rows.filter((r) => (ui.case ? r.case === ui.case : CATS.ok(r.case)) && r.comparisons[ui.baseline])
       .map((r) => ({ case: r.case, runtime: r.runtime, stats: r.stats, ...r.comparisons[ui.baseline] }));
+  }
+
+  function renderLeaderboard() {
+    const rows = ui.leaderboard;
+    const section = $('step3-leaderboard');
+    section.hidden = !!ui.case || !Array.isArray(rows) || rows.length !== 6;
+    if (section.hidden) return;
+    $('step3-leaderboard-table').innerHTML = `<thead><tr>
+      <th scope="col">對照排名</th><th scope="col" class="leaderboard-team">隊伍／版本</th>
+      <th scope="col">Fixed VBS</th></tr></thead><tbody>${rows.map((row, i) => {
+        const label = esc(row.label);
+        const team = row.project ? `<a href="${esc(url(null, row.id, 'base'))}">${label}</a>
+          <span class="leaderboard-project-tag">本專案</span>` : label;
+        return `<tr${row.project ? ' class="leaderboard-project"' : ''}><td>${i + 1}</td>
+          <td class="leaderboard-team">${team}</td><td>${fmt(row.score, 4)}</td></tr>`;
+      }).join('')}</tbody>`;
   }
 
   function freshness(stamp) {

@@ -219,6 +219,21 @@ h2.big small { font-size: 13px; font-weight: 400; margin-left: 8px; }
 #view-step3 .step3-caption { margin: 10px 0 0; }
 #view-step3 .kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 156px), 1fr)); }
 #view-step3 .kpi .v { font-size: 22px; }
+#step3-leaderboard { --project-color: #66349a; }
+@media (prefers-color-scheme: dark) {
+  #step3-leaderboard { --project-color: #d7afff; }
+}
+#step3-leaderboard-table .leaderboard-team { white-space: normal; text-align: left; }
+#step3-leaderboard-table .leaderboard-project {
+  background: color-mix(in srgb, var(--project-color) 12%, var(--panel)); font-weight: 600;
+}
+#step3-leaderboard-table .leaderboard-project td:first-child { box-shadow: inset 3px 0 var(--project-color); }
+#step3-leaderboard-table .leaderboard-project a,
+#step3-leaderboard-table .leaderboard-project-tag { color: var(--project-color); }
+.leaderboard-project-tag {
+  display: inline-block; margin-inline-start: 6px; padding: 0 5px;
+  border: 1px solid currentColor; border-radius: 4px; font-size: 12px; white-space: nowrap;
+}
 .step3-algorithms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   align-items: start; gap: 8px; margin-top: 14px; }
 .step3-algorithms details, .step3-regions > div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }

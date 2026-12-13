@@ -21,6 +21,13 @@ CASE = re.compile(r"ex[0-9]{3}")
 KEY = re.compile(r"[a-z][a-z0-9-]*")
 REF_SET = [f"ex{i}" for i in range(200, 300)]
 EPS = 1e-8
+OFFICIAL_TOP_FIVE = {
+    "nup": "JetBrains / NUP / EPFL / MBZUAI",
+    "nthu": "NTHU/CUHK",
+    "freiburg": "University of Freiburg",
+    "ntu": "ALCom Lab, NTU",
+    "ningbo": "Ningbo University",
+}
 STATS = {
     "functional_classes": ("功能等價類", "sum"),
     "nontrivial_classes": ("有多個實作的等價類", "sum"),
@@ -1037,6 +1044,35 @@ def catalog_categories(shared):
     return categories
 
 
+def history_leaderboard(source, experiments):
+    """Compare the best complete production run with the five official leaders."""
+    complete = []
+    for exp in experiments:
+        if (exp["version"], exp["status"], exp["coverage"], exp.get("score_mode")) != (
+                "production", "frozen", "completed", "uncapped") or exp["evaluated"] != len(REF_SET):
+            continue
+        buckets = exp["rollups"].values()
+        if sum(bucket["n"] for bucket in buckets) == len(REF_SET):
+            complete.append((math.fsum(bucket["final"] for bucket in buckets) / len(REF_SET), exp))
+    if not complete:
+        return None
+    with (source / "results/scores.csv").open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream, strict=True))
+    if len(rows) != len(REF_SET) + 1 or {row["benchmark"] for row in rows[:-1]} != set(REF_SET):
+        raise ValueError("Incomplete official score table")
+    final = rows[-1]
+    if final.pop("benchmark") != "FINAL_AVG":
+        raise ValueError("Missing official final averages")
+    scores = sorted(((number(value), key) for key, value in final.items()), reverse=True)[:5]
+    if {key for _, key in scores} != set(OFFICIAL_TOP_FIVE):
+        raise ValueError("The official top five differs from the published standings")
+    result = [dict(id=key,label=OFFICIAL_TOP_FIVE[key],score=value,project=False)
+              for value,key in scores]
+    best, run = max(complete, key=lambda entry: (entry[0], entry[1]["updated"], entry[1]["id"]))
+    result.append(dict(id=run["id"],label=run["label"],score=round(best,4),project=True))
+    return sorted(result,key=lambda row:-row["score"])
+
+
 def export(source, manifest, version=None, experiment=None, destination=None):
     config = json.loads(manifest.read_text(encoding="utf-8"))
     specs = config["experiments"]
@@ -1124,6 +1160,14 @@ def export(source, manifest, version=None, experiment=None, destination=None):
                  "versions": config["versions"],
                  "experiments": [previous[s["id"]] for s in specs if s["id"] in previous],
                  "stats": STATS}
+        try:
+            standings = history_leaderboard(reports.source, index["experiments"])
+            if standings:
+                index["leaderboard"] = object_file(destination, "leaderboards", standings)
+        except (OSError, ValueError, TypeError, KeyError, csv.Error) as error:
+            if "leaderboard" in old:
+                index["leaderboard"] = old["leaderboard"]
+            print(f"leaderboard: 無法更新（{type(error).__name__}）")
         write_atomic(index_path, json_bytes(index))
     finally:
         os.close(lock)
