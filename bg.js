@@ -1,7 +1,7 @@
 // Interactive backgrounds, one style per step (switches with the step tab):
 //   1 pools  "koi pond": each fish is a seed (coloured by seed class) over
 //            the pond; cartoon ripples follow the cursor; a slow cursor
-//            attracts fish, a fast one scares them; click drops food.
+//            attracts fish, a fast one scares them; click drops tomatoes.
 //   2 evo    "AND-gate network": drifting gates wired to their neighbours,
 //            signal pulses run along the wires; the cursor pulls and swirls
 //            the gates and wires itself to them; click sends a shockwave.
@@ -24,11 +24,21 @@
   document.body.prepend(cv);
   const ctx = cv.getContext('2d');
 
+  const controls = document.createElement('div');
+  controls.id = 'bg-controls';
+  const feed = document.createElement('button');
+  feed.id = 'bg-feed';
+  feed.type = 'button';
+  feed.textContent = '🍅 餵番茄';
   const btn = document.createElement('button');
   btn.id = 'bg-toggle';
   btn.type = 'button';
-  document.body.append(btn);
-  const label = () => { btn.textContent = on ? '✨ 背景特效：開' : '背景特效：關'; };
+  controls.append(feed, btn);
+  document.body.append(controls);
+  const label = () => {
+    btn.textContent = on ? '✨ 背景特效：開' : '背景特效：關';
+    btn.setAttribute('aria-pressed', String(on));
+  };
 
   const dark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
   const mouse = { x: -1e4, y: -1e4, active: false, down: false };
@@ -57,12 +67,13 @@
   // Koi pond. Every fish is a seed, coloured by its seed class. Ripples are
   // cartoon rings (vector ellipses, no simulation grid). Fish flock (boids:
   // separation, alignment, cohesion), come to a slow cursor, flee a fast
-  // one, and race for food dropped by a click. O(fish^2) per frame, fish <= 22.
+  // one, and race for tomatoes dropped by a click. O(fish^2) per frame, fish <= 22.
   const pool = {
     CLASSES: [['#009E73', 0.42], ['#E69F00', 0.26], ['#CC79A7', 0.1], ['#56B4E9', 0.22]],
     MAX_RIPPLES: 24,
+    MAX_TOMATOES: 40,
     init() {
-      this.food = []; this.rip = []; this.lastM = { x: mouse.x, y: mouse.y };
+      this.tomatoes = []; this.rip = []; this.lastM = { x: mouse.x, y: mouse.y };
       this.lastRip = { x: -1e4, y: -1e4 }; this.mspeed = 0;
       this.fish = [];
       const n = Math.max(10, Math.min(22, Math.round(W * H / 60000)));
@@ -82,7 +93,32 @@
     },
     click(x, y) {
       this.ripple(x, y, 170, 3);
-      for (let i = 0; i < 8; i++) this.food.push({ x: x + rnd(-26, 26), y: y + rnd(-26, 26), life: 1, r: rnd(2.5, 4) });
+      for (let i = 0; i < 4; i++) {
+        if (this.tomatoes.length >= this.MAX_TOMATOES) this.tomatoes.shift();
+        this.tomatoes.push({
+          x: Math.max(10, Math.min(W - 10, x + rnd(-28, 28))),
+          y: Math.max(10, Math.min(H - 10, y + rnd(-28, 28))),
+          life: 1, r: rnd(6, 9), angle: rnd(-0.5, 0.5),
+        });
+      }
+    },
+    drawTomato(p, t) {
+      const r = p.r;
+      ctx.save();
+      ctx.translate(p.x, p.y + Math.sin(t * 3 + p.x * 0.1) * 1.4);
+      ctx.rotate(p.angle);
+      ctx.globalAlpha = Math.min(1, p.life * 1.5);
+      ctx.fillStyle = '#e64b3c';
+      ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.84, 0, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = '#ffaaa0';
+      ctx.beginPath(); ctx.ellipse(-r * 0.38, -r * 0.23, r * 0.24, r * 0.12, -0.65, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = '#30874b';
+      ctx.beginPath(); ctx.moveTo(-r * 0.65, -r * 0.82);
+      ctx.lineTo(-r * 0.16, -r * 0.77); ctx.lineTo(0, -r * 1.13);
+      ctx.lineTo(r * 0.18, -r * 0.78); ctx.lineTo(r * 0.61, -r * 0.83);
+      ctx.lineTo(r * 0.2, -r * 0.45); ctx.lineTo(-r * 0.03, -r * 0.61);
+      ctx.lineTo(-r * 0.32, -r * 0.43); ctx.closePath(); ctx.fill();
+      ctx.restore();
     },
     drawRipples(dk) {
       ctx.lineCap = 'round';
@@ -145,11 +181,8 @@
       if (Math.random() < 0.006) this.ripple(rnd(0, W), rnd(0, H), 70, 2);   // a drop now and then
 
       this.drawRipples(dk);
-      this.food = this.food.filter((p) => (p.life -= 0.002) > 0);
-      for (const p of this.food) {
-        ctx.fillStyle = `rgba(210, 150, 80, ${Math.min(1, p.life * 1.5)})`;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
-      }
+      this.tomatoes = this.tomatoes.filter((p) => (p.life -= 0.002) > 0);
+      for (const p of this.tomatoes) this.drawTomato(p, t);
 
       const scared = this.mspeed > 16;
       for (const f of this.fish) {
@@ -165,10 +198,18 @@
         if (n) { ax += (cx / n - f.x) * 0.0004 + (vx / n - f.vx) * 0.02; ay += (cy / n - f.y) * 0.0004 + (vy / n - f.vy) * 0.02; }
         ax += sx * 0.03; ay += sy * 0.03;
         let best = null, bd = 380;
-        for (const p of this.food) { const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < bd) { bd = d; best = p; } }
+        for (const p of this.tomatoes) {
+          if (p.life <= 0) continue;
+          const d = Math.hypot(p.x - f.x, p.y - f.y);
+          if (d < bd) { bd = d; best = p; }
+        }
         if (best) {
-          ax += (best.x - f.x) / bd * 0.08; ay += (best.y - f.y) / bd * 0.08;
-          if (bd < f.len * 0.5) { best.life = 0; f.glow = 1; f.len = Math.min(56, f.len + 1.5); this.ripple(best.x, best.y, 45, 1); }
+          if (bd < f.len * 0.5) {
+            best.life = 0; f.glow = 1; f.len = Math.min(56, f.len + 1.5);
+            this.ripple(best.x, best.y, 45, 1);
+          } else {
+            ax += (best.x - f.x) / bd * 0.08; ay += (best.y - f.y) / bd * 0.08;
+          }
         }
         const mx = f.x - mouse.x, my = f.y - mouse.y, md = Math.hypot(mx, my);
         if (mouse.active && md < 220 && md > 1) {
@@ -326,6 +367,7 @@
     const id = STYLES[currentStep()] ? currentStep() : 'evo';
     if (id === styleId) return;
     styleId = id; style = STYLES[id]; style.init();
+    feed.hidden = style !== pool;
   }
 
   function resize() {
@@ -351,6 +393,14 @@
     if (on && !running && !document.hidden) { running = true; requestAnimationFrame(frame); }
   }
 
+  function setEffects(enabled) {
+    on = enabled;
+    localStorage.setItem(KEY, on ? 'on' : 'off');
+    label();
+    document.body.classList.toggle('fx', on);
+    if (on) start(); else ctx.clearRect(0, 0, W, H);
+  }
+
   window.addEventListener('resize', resize);
   window.addEventListener('hashchange', () => { pick(); if (reduced) start(); });
   window.addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; });
@@ -360,13 +410,13 @@
     if (!on || e.target.closest('button, a, input, select, label, table, svg, .bar')) return;
     mouse.down = true;
     style.click(e.clientX, e.clientY);
+    if (reduced && style === pool) start();
   });
-  btn.addEventListener('click', () => {
-    on = !on;
-    localStorage.setItem(KEY, on ? 'on' : 'off');
-    label();
-    document.body.classList.toggle('fx', on);
-    if (on) start(); else ctx.clearRect(0, 0, W, H);
+  btn.addEventListener('click', () => setEffects(!on));
+  feed.addEventListener('click', () => {
+    if (style !== pool) return;
+    pool.click(Math.max(30, W - 44), Math.max(30, H - 98));
+    if (on) start(); else setEffects(true);
   });
   document.addEventListener('visibilitychange', start);
 

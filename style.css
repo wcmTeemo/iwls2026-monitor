@@ -97,9 +97,10 @@ body.fx th { background: color-mix(in srgb, var(--panel) 96%, transparent); }
 body.fx .card { box-shadow: 0 8px 30px rgba(0, 0, 0, .12); transition: transform .2s ease, box-shadow .2s ease; }
 body.fx nav.steps a { transition: transform .15s ease, border-color .15s ease; }
 body.fx nav.steps a:hover { transform: translateY(-2px); }
-#bg-toggle { position: fixed; right: 16px; bottom: 16px; z-index: 20; border-radius: 999px; padding: 6px 14px;
-             background: color-mix(in srgb, var(--panel) 85%, transparent); backdrop-filter: blur(8px);
-             box-shadow: 0 2px 10px rgba(0, 0, 0, .15); }
+#bg-controls { position: fixed; right: 16px; bottom: 16px; z-index: 20; display: flex; gap: 8px; }
+#bg-controls button { border-radius: 999px; padding: 6px 14px;
+                      background: color-mix(in srgb, var(--panel) 85%, transparent); backdrop-filter: blur(8px);
+                      box-shadow: 0 2px 10px rgba(0, 0, 0, .15); }
 
 /* ---------- focus bar (shared by the three steps) ---------- */
 .focusbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; }
