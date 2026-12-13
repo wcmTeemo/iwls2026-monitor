@@ -56,6 +56,12 @@ STATS = {
     "production_cliffs": ("改善的既有 Cliff 區間", "sum"),
     "production_gaps": ("改善的 Cliff 間整數 Level 約束", "sum"),
     "production_historical": ("含歷史 donor 的最終新點", "sum"),
+    "right_new_points": ("B2 Lmax 右側新增點", "sum"),
+    "right_lmax_before": ("B2 Lmax", "max"),
+    "right_lmax_after": ("最終 Lmax", "max"),
+    "right_max_level": ("右側探索最高 Level", "max"),
+    "right_worker_seconds": ("右側搜尋秒數", "sum"),
+    "right_fixed_gain": ("嚴格右側固定 VBS 分數增量", "mean"),
 }
 METHODS = {
     "M0": "ABC-only", "M1": "Focused PO / MILP（視版本）",
@@ -822,7 +828,12 @@ def public_trace(data):
 
 def production(spec, reports, shared, refs):
     """Reconstruct each frozen production round and publish only scores and coordinates."""
-    folder = "r18_stage3_production/"
+    r20 = spec["id"] == "r20-production"
+    folder = "r20_stage3_production/" if r20 else "r18_stage3_production/"
+    start = "B2" if r20 else "p-start"
+    alternatives = ({"r18": "r18 standalone", "r18-production": "r18 Production Final",
+                     "B0": "r20 standalone（B0）", "B1": "r20 + 歷史 Stage 2（B1）"} if r20 else
+                    {"r18": "r18 standalone", "p-base": "Historical Pareto Union"})
     manifest = reports.read(folder + "experiment_manifest.json")
     freeze = reports.read(folder + "search_freeze.json")
     if (manifest["search_frozen"] is not True or manifest["coverage"] != len(REF_SET) or
@@ -839,25 +850,31 @@ def production(spec, reports, shared, refs):
     overall = {row["pool"]: row for row in sealed("overall_comparison.csv", "csv")}
     ledger = sealed("ledger.json", hashes=freeze["sha256"])
     selected = {}
-    for series in ("r18", "p-base", "p-start", "production-final"):
+    for series in (*alternatives, start, "production-final"):
         rows = [row for row in scores if row["pool"] == series]
         checked_cases(rows, REF_SET)
         selected[series] = {row["case"]: row for row in rows}
         for row in rows:
             verify_score(front(json.loads(row["coordinates"])), refs[row["case"]], row["fixed_vbs_score"])
-    if set(ledger["cases"]) != set(REF_SET) or ledger["pending_wave"]:
+    if set(ledger["cases"]) != set(REF_SET) or ledger.get("pending_wave"):
         raise Unavailable("production ledger is incomplete")
     count_rounds = natural(ledger["round"])
     waves = [[] for _ in range(count_rounds)]
-    run = Experiment(spec, refs, capped=False)
-    run.baselines.update({"r18": "r18 standalone", "p-base": "Historical Pareto Union"})
+    run = Experiment(spec, refs, REF_SET, capped=False)
+    # Public schema keys are lowercase even when a report uses B0/B1/B2.
+    run.baselines.update({key.lower(): label for key, label in alternatives.items()})
+    right = {}
+    if r20:
+        rows = sealed("right_side_analysis.csv", "csv")
+        checked_cases(rows, REF_SET)
+        right = {row["case"]: row for row in rows}
     for case in REF_SET:
-        seed = front(json.loads(selected["p-start"][case]["coordinates"]))
+        seed = front(json.loads(selected[start][case]["coordinates"]))
         report = selected["production-final"][case]
         final = front(json.loads(report["coordinates"]))
         previous, elapsed = seed, 0.0
         entry = ledger["cases"][case]
-        rounds = entry["history"]
+        rounds = [attempt for attempt in entry["history"] if attempt["outcome"] != "interrupted"]
         if not rounds or rounds[0]["round"] != 1 or len(rounds) != entry["rounds"]:
             raise Unavailable("case round history is incomplete")
         run.round_fronts[case] = []
@@ -865,9 +882,11 @@ def production(spec, reports, shared, refs):
             index = natural(attempt["round"])
             name = f"cases/{case}/snapshots/round-{index:02d}.json"
             snapshot = sealed(name, hashes=freeze["sha256"])
+            allowed = ("completed", "budget_exhausted", "hard_deadline", "memory_bounded", "global_cap") if r20 else (
+                "completed", "budget_exhausted")
             if (not 0 < index < count_rounds or snapshot["case"] != case or snapshot["round"] != index or
                     snapshot["status"] != attempt["outcome"] or
-                    snapshot["status"] not in ("completed", "budget_exhausted")):
+                    snapshot["status"] not in allowed):
                 raise ValueError("invalid production snapshot")
             raw = snapshot["frontier"]
             if any([p["level"], p["area"]] not in seed and
@@ -886,19 +905,32 @@ def production(spec, reports, shared, refs):
             previous, elapsed = points, total_time
         if previous != final or abs(elapsed - entry["used"]) > EPS:
             raise ValueError("last production snapshot disagrees with final report")
-        run.add(case, seed, final, elapsed, "G1/G2 · T3 · ABC", stats={
+        stats = {
             "production_cliffs": report["repaired_cliffs"],
             "production_gaps": report["repaired_gap_deadlines"],
             "production_historical": report["historical_donor_points"],
-        }, alternatives={key: front(json.loads(selected[key][case]["coordinates"]))
-                         for key in run.baselines if key != "base"})
+        }
+        if r20:
+            side = right[case]
+            if (natural(side["lmax_before"]) != seed[-1][0] or natural(side["lmax_after"]) != final[-1][0]
+                    or natural(side["minimum_area_before"]) != seed[-1][1]
+                    or natural(side["minimum_area_after"]) != final[-1][1]):
+                raise ValueError("right-side summary disagrees with frontier")
+            stats.update(right_new_points=side["right_new_pareto_points"],
+                         right_lmax_before=side["lmax_before"],right_lmax_after=side["lmax_after"],
+                         right_max_level=side["maximum_explored_level"],right_worker_seconds=side["right_worker_seconds"],
+                         right_fixed_gain=side["strict_right_case_score_gain"])
+        run.add(case, seed, final, elapsed, "G1/G2 · T3 · ABC", stats=stats,
+                alternatives={key.lower(): front(json.loads(selected[key][case]["coordinates"])) for key in alternatives})
 
     scores = {case: row["comparisons"]["base"]["base"] for case, row in run.rows.items()}
     cumulative = sum(scores.values()) / len(REF_SET)
-    if abs(cumulative - number(overall["p-start"]["fixed_vbs_score"])) > EPS:
+    if abs(cumulative - number(overall[start]["fixed_vbs_score"])) > EPS:
         raise ValueError("production baseline score differs")
     run.rounds.append(dict(round=0, score=cumulative, gain=0, seconds=0, entries=[]))
     for index, entries in enumerate(waves[1:], 1):
+        if not entries and r20 and index == count_rounds - 1:
+            continue
         if not entries or len({row["case"] for row in entries}) != len(entries):
             raise ValueError("missing or duplicate round participants")
         for row in entries:
@@ -1005,7 +1037,7 @@ def catalog_categories(shared):
     return categories
 
 
-def export(source, manifest, version=None, experiment=None):
+def export(source, manifest, version=None, experiment=None, destination=None):
     config = json.loads(manifest.read_text(encoding="utf-8"))
     specs = config["experiments"]
     version_ids = {v["id"] for v in config["versions"]}
@@ -1019,12 +1051,13 @@ def export(source, manifest, version=None, experiment=None):
         raise ValueError("no experiment matches the requested selector")
     reports = Reports(source)
     shared_name = "dashboard_stage2_comparison/viewer_data.json"
-    DEST.mkdir(parents=True, exist_ok=True)
+    destination = destination or DEST
+    destination.mkdir(parents=True, exist_ok=True)
     # Lock only the export directory, so two exporters cannot race the index.
-    lock = os.open(DEST, os.O_RDONLY)
+    lock = os.open(destination, os.O_RDONLY)
     try:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        index_path = DEST / "index.json"
+        index_path = destination / "index.json"
         old = json.loads(index_path.read_bytes()) if index_path.exists() else {}
         previous = {e["id"]: e for e in old.get("experiments", [])}
         for spec in selected:
@@ -1046,18 +1079,18 @@ def export(source, manifest, version=None, experiment=None):
                 continue
             trace_files = {}
             for case, traces in run.trace.items():
-                matrices = {key: object_file(DEST, "matrices", values)
+                matrices = {key: object_file(destination, "matrices", values)
                             for key, values in run.matrices.get(case, {}).items() if values}
                 for item in traces.values():
                     if "matrix_key" in item:
                         item["matrix_ref"] = matrices[item.pop("matrix_key")]
-                trace_files[case] = object_file(DEST, "traces", traces)
+                trace_files[case] = object_file(destination, "traces", traces)
             details = {}
             for case, series in run.details.items():
                 detail = {"case": case, "series": series, "trace": trace_files.get(case)}
                 if case in run.round_fronts:
                     detail["rounds"] = run.round_fronts[case]
-                details[case] = object_file(DEST, "frontiers", detail)
+                details[case] = object_file(destination, "frontiers", detail)
             data = {"rows": list(run.rows.values()), "evidence": run.evidence, "details": details,
                     "planned_cases": run.planned}
             if run.rounds:
@@ -1069,7 +1102,7 @@ def export(source, manifest, version=None, experiment=None):
                              "planned": len(run.planned), "evaluated": len(run.details),
                              "evaluated_cases": sorted(run.details), "rollups": rollups(run, categories),
                              "baselines": run.baselines, "series": run.series,
-                             "summary": object_file(DEST, "summaries", data)}
+                             "summary": object_file(destination, "summaries", data)}
             print(f"{key}: {len(run.details)}/{len(run.planned)} · {run.status}")
         try:
             reports.begin()
@@ -1079,7 +1112,7 @@ def export(source, manifest, version=None, experiment=None):
                 raise ValueError("incomplete reference")
             category = catalog_categories(shared)
             reports.checked()
-            catalog = object_file(DEST, "references", {
+            catalog = object_file(destination, "references", {
                 c: {"category": category[c], "official": refs[c],
                     "stage2": plots(shared, c, "Stage 2 Union")} for c in REF_SET})
         except (FileNotFoundError, PermissionError, KeyError, TypeError, ValueError, Unavailable) as err:
@@ -1087,7 +1120,8 @@ def export(source, manifest, version=None, experiment=None):
             if not catalog:
                 raise ValueError("No valid shared Stage 2 and VBS reference catalog") from err
         index = {"schema": 1, "catalog": catalog, "reference_cases": len(REF_SET),
-                 "default": config["default"], "versions": config["versions"],
+                 "default": config["default"] if config["default"] in previous else next(iter(previous),config["default"]),
+                 "versions": config["versions"],
                  "experiments": [previous[s["id"]] for s in specs if s["id"] in previous],
                  "stats": STATS}
         write_atomic(index_path, json_bytes(index))
@@ -1101,10 +1135,11 @@ def main():
     parser.add_argument("--manifest", type=Path, default=Path(__file__).with_name("step3_experiments.json"))
     parser.add_argument("--version", help="refresh only this version, preserving the others")
     parser.add_argument("--experiment", help="refresh only this experiment, preserving the others")
+    parser.add_argument("--destination", type=Path, help="write an independent monitor data bundle")
     args = parser.parse_args()
     if not args.source_root.is_dir():
         parser.error("source root is unavailable")
-    export(args.source_root, args.manifest, args.version, args.experiment)
+    export(args.source_root, args.manifest, args.version, args.experiment, args.destination)
 
 
 if __name__ == "__main__":

@@ -172,6 +172,7 @@
     try {
       const data = await summary(target);
       if (generation !== ui.generation || !visible()) return;
+      if (ui.run?.id !== target.id) ui.round = null;
       ui.run = target;
       ui.baseline = baseline;
       ui.data = data;
@@ -288,7 +289,8 @@
     }).join('');
   }
 
-  const roundLabel = (n) => n ? `第 ${n} 輪` : 'P_start';
+  const roundBaseline = () => ui.run?.id === 'r20-production' ? 'B2' : 'P_start';
+  const roundLabel = (n) => n ? `第 ${n} 輪` : roundBaseline();
   const roundOptions = (rounds) => rounds.map(({ round }) =>
     `<option value="${round}">${roundLabel(round)}</option>`).join('');
 
@@ -306,7 +308,7 @@
     const ticks = Array.from({length: 4}, (_, i) => maxGain * i / 3);
     const stride = width < 500 ? 5 : 2;
     const points = rounds.map(({round, score}) => `${x(round)},${y(score - base)}`).join(' ');
-    graph.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="各輪相對 P_start 的累計 Fixed VBS 增益">
+    graph.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="各輪相對 ${roundBaseline()} 的累計 Fixed VBS 增益">
       <text x="${left}" y="13">累計分數增益</text>
       ${ticks.map((tick) => `<line class="round-grid" x1="${left}" x2="${right}" y1="${y(tick)}" y2="${y(tick)}"/>
         <text text-anchor="end" x="${left - 7}" y="${y(tick) + 4}">${fmt(tick, 3)}</text>`).join('')}
@@ -462,8 +464,11 @@
     for (const [key, [label, mode]] of Object.entries(ui.index.stats)) {
       const samples = rows.map((r) => r.stats[key]).filter(finite);
       if (!samples.length) continue;
-      const value = mode === 'max' ? Math.max(...samples) : samples.reduce((sum, x) => sum + x, 0);
-      counters.push([esc(label), key.startsWith('seconds_') ? duration(value) : count(value), `${samples.length} 題`]);
+      const sum = samples.reduce((total, x) => total + x, 0);
+      const value = mode === 'max' ? Math.max(...samples) : mode === 'mean' ? sum / samples.length : sum;
+      const displayed = mode === 'mean' ? tone(value) :
+        key.startsWith('seconds_') || key.endsWith('_seconds') ? duration(value) : count(value);
+      counters.push([esc(label), displayed, `${samples.length} 題`]);
     }
     output.innerHTML = `<div class="two"><div>
       <p>分數增益最高 ${caseLink(sorted[0])} · 最低 ${caseLink(sorted.at(-1))}</p>
@@ -621,7 +626,7 @@
     renderCaseRound();
     $('step3-log').checked = ui.log;
     Step3Chart.update(series.filter((g) => enabled(g) && g.points.length), ui.point, ui.log, selectPoint, reset);
-    renderRegions(base, final);
+    renderRegions(base, final, caseRound() ? null : row?.stats);
     if (preserveTrace) return;
     if (ui.point) renderTrace(ui.point);
     else $('step3-trace').innerHTML = message(final.length ?
@@ -648,7 +653,7 @@
       (last === wave.round && entry ? ` · 本輪 ${delta(entry.gain)} · 新增 ${count(entry.added)} 點` : '');
   }
 
-  function renderRegions(base, final) {
+  function renderRegions(base, final, stats) {
     if (!base.length || !final.length) return $('step3-regions').replaceChildren();
     const minBase = base[0], minFinal = final[0];
     const areaBase = base.at(-1), areaFinal = final.at(-1);
@@ -661,6 +666,10 @@
     const widest = [...gaps].sort((a, b) => (b.right.level - b.left.level) - (a.right.level - a.left.level))[0];
     const repair = biggest && improved.filter((p) => p.level >= biggest.left.level && p.level < biggest.right.level);
     const text = (q) => `L${q.level}／${count(q.ands)} AND`;
+    const right = finite(stats?.right_lmax_before) ? `
+      <p>B2 Lmax ${count(stats.right_lmax_before)} → ${count(stats.right_lmax_after)}，右側新增 ${count(stats.right_new_points)} 點</p>
+      <p>最高探索 Level ${count(stats.right_max_level)} · ${duration(stats.right_worker_seconds)}</p>
+      <p>B2 Lmax 右側的固定 VBS 分數增量 ${tone(stats.right_fixed_gain)}</p>` : '';
     $('step3-regions').innerHTML = `<div class="step3-regions">
       <div><h3>左側 · 最小 Level</h3><p>${text(minBase)} → ${text(minFinal)}</p>
         ${minFinal.level < minBase.level ? `<p>新增時序覆蓋 L${minFinal.level}–${minBase.level - 1}</p>` : ''}</div>
@@ -669,7 +678,7 @@
         ${widest ? `<p>最寬 Level 間距 L${widest.left.level} → L${widest.right.level}（${widest.right.level - widest.left.level}）</p>` : ''}
         ${repair?.length ? `<p>Cliff 之前可提前改善 ${repair.map((p) => 'L' + p.level).join('、')}</p>` : ''}</div>
       <div><h3>右側 · 最小 AND</h3><p>${text(areaBase)} → ${text(areaFinal)}</p>
-        <p>面積改善 ${tone(areaBase.ands - areaFinal.ands, 0)} AND</p></div>
+        <p>面積改善 ${tone(areaBase.ands - areaFinal.ands, 0)} AND</p>${right}</div>
       </div>${improved.length ? `<p class="sub">可達最小 AND 改善的前緣轉折 Level：${improved.map((p) => p.level).join('、')}</p>` : ''}`;
   }
 

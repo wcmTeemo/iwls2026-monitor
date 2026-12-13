@@ -60,7 +60,7 @@
         }},
         "experiments": {"type": "array", "items": {"$ref": "#/definitions/experiment"}},
         "stats": {"type": "object", "additionalProperties": {
-          "type": "array", "minItems": 2, "maxItems": 2, "items": [{"type": "string"}, {"enum": ["sum", "max"]}]
+          "type": "array", "minItems": 2, "maxItems": 2, "items": [{"type": "string"}, {"enum": ["sum", "max", "mean"]}]
         }}
       }
     },

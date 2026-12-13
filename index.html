@@ -125,10 +125,10 @@
       </section>
       <section class="card" id="step3-rounds" hidden>
         <div class="detail-head">
-          <h2>r18 正式搜尋 · 每輪進展</h2>
+          <h2>正式搜尋 · 每輪進展</h2>
           <label>輪次 <select id="step3-round"></select></label>
         </div>
-        <p class="sub">以 P_start 起跑並在凍結後回算。每輪以 100 題為分母，未排入該輪的題目沿用最近前緣。單點固定 VBS 分數保留超過 100 的原值。</p>
+        <p class="sub">以該實驗的起始前緣為基準，在凍結後回算。每輪以 100 題為分母，未排入該輪的題目沿用最近前緣。單點固定 VBS 分數保留超過 100 的原值。</p>
         <div id="step3-round-chart" class="step3-round-chart"></div>
         <p id="step3-round-note" aria-live="polite"></p>
         <details id="step3-round-cases">
@@ -138,7 +138,7 @@
       </section>
       <section class="card" id="step3-versions" hidden>
         <h2>演算法版本比較</h2>
-        <p class="sub">分數採各實驗可評估題目的算術平均。Coverage 以整場 100 題為分母。r18 正式搜尋使用未封頂固定 VBS，歷史研究使用單點 100 分封頂。</p>
+        <p class="sub">分數採各實驗可評估題目的算術平均。Coverage 以整場 100 題為分母。r18 與 r20 正式搜尋使用未封頂固定 VBS，歷史研究使用單點 100 分封頂。</p>
         <div class="table-wrap"><table id="step3-version-table"></table></div>
         <details id="step3-v6-more" hidden>
           <summary id="step3-v6-more-label"></summary>
