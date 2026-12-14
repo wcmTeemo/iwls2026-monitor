@@ -33,9 +33,12 @@ def check(browser, origin):
     board = page.locator("#step3-leaderboard-table tbody")
     expect(board.locator("tr")).to_have_count(6)
     project_row = board.locator(".leaderboard-project")
-    expect(project_row.locator("td").first).to_have_text("3")
+    catalog = page.request.get(origin + "/data/cross_aig/index.json").json()
+    leaderboard = page.request.get(origin + "/data/cross_aig/" + catalog["leaderboard"]).json()
+    rank, project = next((i, row) for i, row in enumerate(leaderboard, 1) if row["project"])
+    expect(project_row.locator("td").first).to_have_text(str(rank))
     expect(project_row.locator(".leaderboard-project-tag")).to_have_text("本專案")
-    expect(project_row.locator("td").last).to_have_text("69.5693")
+    expect(project_row.locator("td").last).to_have_text(f"{project['score']:.4f}")
     scores = [float(text) for text in board.locator("td:last-child").all_text_contents()]
     assert scores == sorted(scores, reverse=True)
     expect(page.locator("#step3-kpis .kpi")).to_have_count(10)
@@ -126,6 +129,14 @@ def check(browser, origin):
     page.select_option("#step3-case-round", "22")
     expect(page.locator("#step3-case-round-note")).to_contain_text("沿用第 6 輪前緣")
     expect(page.locator('#step3-chart [data-point="round:19:6640"]')).to_be_visible()
+    if any(exp["id"] == "r24-production" and exp["evaluated"] == 100 for exp in catalog["experiments"]):
+        page.goto(origin + "/#step=step3&case=ex205&exp=r24-production&base=b3&round=1")
+        expect(page.locator("#step3-experiment")).to_have_value("r24-production")
+        expect(page.locator("#step3-baseline")).to_have_value("b3")
+        expect(page.locator("#step3-case-round")).to_have_value("1")
+        expect(page.locator("#step3-chart svg")).to_be_visible()
+        page.select_option("#step3-case-round", "")
+        expect(page.locator("#step3-regions")).to_contain_text("B4 Lmax")
     assert not errors, errors
     page.close()
 

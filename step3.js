@@ -309,7 +309,7 @@
     }).join('');
   }
 
-  const roundBaseline = () => ui.run?.id === 'r20-production' ? 'B2' : 'P_start';
+  const roundBaseline = () => ({ 'r20-production': 'B2', 'r24-production': 'B4' })[ui.run?.id] ?? 'P_start';
   const roundLabel = (n) => n ? `第 ${n} 輪` : roundBaseline();
   const roundOptions = (rounds) => rounds.map(({ round }) =>
     `<option value="${round}">${roundLabel(round)}</option>`).join('');
@@ -687,9 +687,9 @@
     const repair = biggest && improved.filter((p) => p.level >= biggest.left.level && p.level < biggest.right.level);
     const text = (q) => `L${q.level}／${count(q.ands)} AND`;
     const right = finite(stats?.right_lmax_before) ? `
-      <p>B2 Lmax ${count(stats.right_lmax_before)} → ${count(stats.right_lmax_after)}，右側新增 ${count(stats.right_new_points)} 點</p>
+      <p>${roundBaseline()} Lmax ${count(stats.right_lmax_before)} → ${count(stats.right_lmax_after)}，右側新增 ${count(stats.right_new_points)} 點</p>
       <p>最高探索 Level ${count(stats.right_max_level)} · ${duration(stats.right_worker_seconds)}</p>
-      <p>B2 Lmax 右側的固定 VBS 分數增量 ${tone(stats.right_fixed_gain)}</p>` : '';
+      <p>${roundBaseline()} Lmax 右側的固定 VBS 分數增量 ${tone(stats.right_fixed_gain)}</p>` : '';
     $('step3-regions').innerHTML = `<div class="step3-regions">
       <div><h3>左側 · 最小 Level</h3><p>${text(minBase)} → ${text(minFinal)}</p>
         ${minFinal.level < minBase.level ? `<p>新增時序覆蓋 L${minFinal.level}–${minBase.level - 1}</p>` : ''}</div>

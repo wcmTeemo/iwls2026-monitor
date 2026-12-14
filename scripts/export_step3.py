@@ -63,12 +63,17 @@ STATS = {
     "production_cliffs": ("改善的既有 Cliff 區間", "sum"),
     "production_gaps": ("改善的 Cliff 間整數 Level 約束", "sum"),
     "production_historical": ("含歷史 donor 的最終新點", "sum"),
-    "right_new_points": ("B2 Lmax 右側新增點", "sum"),
-    "right_lmax_before": ("B2 Lmax", "max"),
+    "right_new_points": ("起始 Lmax 右側新增點", "sum"),
+    "right_lmax_before": ("起始 Lmax", "max"),
     "right_lmax_after": ("最終 Lmax", "max"),
     "right_max_level": ("右側探索最高 Level", "max"),
     "right_worker_seconds": ("右側搜尋秒數", "sum"),
     "right_fixed_gain": ("嚴格右側固定 VBS 分數增量", "mean"),
+    "right_final_points": ("右側路徑錄取的最終點", "sum"),
+    "right_dominated_retained": ("右側路徑暫留的 dominated 點", "sum"),
+    "left_region_gain": ("左側固定 VBS 分數增量", "mean"),
+    "middle_region_gain": ("中段固定 VBS 分數增量", "mean"),
+    "right_region_gain": ("右側固定 VBS 分數增量", "mean"),
 }
 METHODS = {
     "M0": "ABC-only", "M1": "Focused PO / MILP（視版本）",
@@ -835,12 +840,17 @@ def public_trace(data):
 
 def production(spec, reports, shared, refs):
     """Reconstruct each frozen production round and publish only scores and coordinates."""
-    r20 = spec["id"] == "r20-production"
-    folder = "r20_stage3_production/" if r20 else "r18_stage3_production/"
-    start = "B2" if r20 else "p-start"
-    alternatives = ({"r18": "r18 standalone", "r18-production": "r18 Production Final",
-                     "B0": "r20 standalone（B0）", "B1": "r20 + 歷史 Stage 2（B1）"} if r20 else
-                    {"r18": "r18 standalone", "p-base": "Historical Pareto Union"})
+    release = spec["id"].removesuffix("-production")
+    folder = f"{release}_stage3_production/"
+    start, alternatives = {
+        "r18": ("p-start", {"r18": "r18 standalone", "p-base": "Historical Pareto Union"}),
+        "r20": ("B2", {"r18": "r18 standalone", "r18-production": "r18 Production Final",
+                       "B0": "r20 standalone（B0）", "B1": "r20 + 歷史 Stage 2（B1）"}),
+        "r24": ("B4", {"B0": "r23 standalone（B0）", "B1": "r24 standalone（B1）", "B2": "r23 ∪ r24（B2）",
+                       "B3": "所有 Stage 2（B3）", "r18-production": "r18 Production Final",
+                       "r20-production": "r20 Production Final"}),
+    }[release]
+    right_enabled = release in {"r20", "r24"}
     manifest = reports.read(folder + "experiment_manifest.json")
     freeze = reports.read(folder + "search_freeze.json")
     if (manifest["search_frozen"] is not True or manifest["coverage"] != len(REF_SET) or
@@ -868,13 +878,20 @@ def production(spec, reports, shared, refs):
     count_rounds = natural(ledger["round"])
     waves = [[] for _ in range(count_rounds)]
     run = Experiment(spec, refs, REF_SET, capped=False)
-    # Public schema keys are lowercase even when a report uses B0/B1/B2.
+    # Public schema keys are lowercase even when a report uses uppercase baselines.
     run.baselines.update({key.lower(): label for key, label in alternatives.items()})
     right = {}
-    if r20:
+    if right_enabled:
         rows = sealed("right_side_analysis.csv", "csv")
         checked_cases(rows, REF_SET)
         right = {row["case"]: row for row in rows}
+    gains = defaultdict(lambda: defaultdict(float))
+    if release == "r24":
+        for row in sealed("score_loss_decomposition.csv", "csv"):
+            case, region = row["case"], row["frontier_region"]
+            if case not in REF_SET or region not in {"left", "middle", "right"}:
+                raise ValueError("invalid r24 score region")
+            gains[case][region] += number(row["weighted_gain"])
     for case in REF_SET:
         seed = front(json.loads(selected[start][case]["coordinates"]))
         report = selected["production-final"][case]
@@ -889,7 +906,7 @@ def production(spec, reports, shared, refs):
             index = natural(attempt["round"])
             name = f"cases/{case}/snapshots/round-{index:02d}.json"
             snapshot = sealed(name, hashes=freeze["sha256"])
-            allowed = ("completed", "budget_exhausted", "hard_deadline", "memory_bounded", "global_cap") if r20 else (
+            allowed = ("completed", "budget_exhausted", "hard_deadline", "memory_bounded", "global_cap") if right_enabled else (
                 "completed", "budget_exhausted")
             if (not 0 < index < count_rounds or snapshot["case"] != case or snapshot["round"] != index or
                     snapshot["status"] != attempt["outcome"] or
@@ -917,7 +934,7 @@ def production(spec, reports, shared, refs):
             "production_gaps": report["repaired_gap_deadlines"],
             "production_historical": report["historical_donor_points"],
         }
-        if r20:
+        if right_enabled:
             side = right[case]
             if (natural(side["lmax_before"]) != seed[-1][0] or natural(side["lmax_after"]) != final[-1][0]
                     or natural(side["minimum_area_before"]) != seed[-1][1]
@@ -927,6 +944,13 @@ def production(spec, reports, shared, refs):
                          right_lmax_before=side["lmax_before"],right_lmax_after=side["lmax_after"],
                          right_max_level=side["maximum_explored_level"],right_worker_seconds=side["right_worker_seconds"],
                          right_fixed_gain=side["strict_right_case_score_gain"])
+        if release == "r24":
+            if abs(sum(gains[case].values()) -
+                   (number(report["fixed_vbs_score"]) - number(selected[start][case]["fixed_vbs_score"]))) > EPS:
+                raise ValueError("r24 region gains do not add to the case gain")
+            stats.update(right_final_points=side["right_lane_final_points"],
+                         right_dominated_retained=side["right_lane_dominated_retained"],
+                         **{f"{region}_region_gain": gains[case][region] for region in ("left", "middle", "right")})
         run.add(case, seed, final, elapsed, "G1/G2 · T3 · ABC", stats=stats,
                 alternatives={key.lower(): front(json.loads(selected[key][case]["coordinates"])) for key in alternatives})
 
@@ -936,7 +960,7 @@ def production(spec, reports, shared, refs):
         raise ValueError("production baseline score differs")
     run.rounds.append(dict(round=0, score=cumulative, gain=0, seconds=0, entries=[]))
     for index, entries in enumerate(waves[1:], 1):
-        if not entries and r20 and index == count_rounds - 1:
+        if not entries and right_enabled and index == count_rounds - 1:
             continue
         if not entries or len({row["case"] for row in entries}) != len(entries):
             raise ValueError("missing or duplicate round participants")

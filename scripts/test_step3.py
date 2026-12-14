@@ -1,4 +1,5 @@
 """Check Stage 3 frontier math and integrity of the currently published snapshot."""
+import csv
 import hashlib
 import json
 import tempfile
@@ -6,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from export_step3 import DEST, REF_SET, Reports, compare, export, fixed_score, front, public_trace, v6
+from export_step3 import DEST, REF_SET, Reports, Unavailable, compare, export, fixed_score, front, production, public_trace, v6
 
 
 class MetricsTests(unittest.TestCase):
@@ -41,6 +42,76 @@ class MetricsTests(unittest.TestCase):
 
 
 class SnapshotTests(unittest.TestCase):
+    def test_r24_imports_frozen_rounds_and_projects_public_fields(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            output = root / "out" / "r24_stage3_production"
+            output.mkdir(parents=True)
+            frozen, artifacts = {}, {}
+
+            def json_file(name, body):
+                path = output / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                data = json.dumps(body).encode()
+                path.write_bytes(data)
+                return hashlib.sha256(data).hexdigest()
+
+            def csv_file(name, rows):
+                path = output / name
+                with path.open("w", newline="") as stream:
+                    writer = csv.DictWriter(stream, list(rows[0]))
+                    writer.writeheader()
+                    writer.writerows(rows)
+                artifacts[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+
+            pools = ("B0", "B1", "B2", "B3", "B4", "r18-production", "r20-production")
+            scores = [
+                dict(case=case, pool=key, coordinates="[[4,50]]", fixed_vbs_score=80,
+                     repaired_cliffs=0, repaired_gap_deadlines=0, historical_donor_points=0)
+                for case in REF_SET for key in pools
+            ]
+            for case in REF_SET:
+                scores.append(dict(case=case,pool="production-final",coordinates="[[4,40]]",fixed_vbs_score=100,
+                                   repaired_cliffs=0,repaired_gap_deadlines=0,historical_donor_points=1))
+                name = f"cases/{case}/snapshots/round-01.json"
+                frozen[name] = json_file(name, dict(case=case,round=1,status="completed",cumulative_seconds=7,
+                    frontier=[dict(level=4,area=40,verified="official_truth",file="/private/secret.aig")]))
+            frozen["ledger.json"] = json_file("ledger.json", dict(round=2,cases={
+                case: dict(used=7,rounds=1,history=[dict(round=1,outcome="completed")]) for case in REF_SET
+            }))
+            csv_file("benchmark_scores.csv", scores)
+            csv_file("overall_comparison.csv", [dict(pool="B4",fixed_vbs_score=80),
+                                                dict(pool="production-final",fixed_vbs_score=100)])
+            csv_file("right_side_analysis.csv", [
+                dict(case=case,lmax_before=4,lmax_after=4,minimum_area_before=50,minimum_area_after=40,
+                     right_new_pareto_points=0,maximum_explored_level=6,right_worker_seconds=2,
+                     strict_right_case_score_gain=0,right_lane_final_points=1,right_lane_dominated_retained=1)
+                for case in REF_SET
+            ])
+            csv_file("score_loss_decomposition.csv", [
+                dict(case=case,frontier_region="left",weighted_gain=20) for case in REF_SET
+            ])
+            seal = json_file("search_freeze.json", {"sha256": frozen})
+            spec = dict(id="r24-production", baseline="B4", label="Public fixture")
+            reference = {case: [[4,40]] for case in REF_SET}
+            json_file("experiment_manifest.json", dict(search_frozen=False,coverage=100,
+                      search_freeze_sha256=seal,artifacts=artifacts))
+            with self.assertRaises(Unavailable):
+                production(spec,Reports(root),{},reference)
+            json_file("experiment_manifest.json", dict(search_frozen=True,coverage=100,
+                      search_freeze_sha256=seal,artifacts=artifacts))
+            run = production(spec,Reports(root),{},reference)
+            self.assertEqual(len(run.rows),100)
+            self.assertEqual(run.rounds[-1]["score"],100)
+            self.assertEqual(run.rounds[-1]["seconds"],700)
+            self.assertEqual(run.round_fronts["ex255"],[[1,[[4,40]]]])
+            self.assertEqual(run.details["ex255"]["b3"],[[4,50]])
+            self.assertEqual(run.rows["ex255"]["stats"]["left_region_gain"],20)
+            self.assertNotIn("/private/", str(run.details) + str(run.round_fronts))
+            (output/"cases/ex255/snapshots/round-01.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError,"does not match its freeze"):
+                production(spec,Reports(root),{},reference)
+
     def test_manifest_extension_and_atomic_retry(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
