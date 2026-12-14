@@ -195,6 +195,18 @@
     const rows = evaluatedRows();
     renderKpis(rows);
     renderLeaderboard();
+    const updatedVbs = $('step3-updated-vbs');
+    updatedVbs.hidden = !!ui.case || !window.VbsLeaderboard;
+    if (!updatedVbs.hidden) {
+      window.VbsLeaderboard.mount(updatedVbs).then(() => {
+        if (visible() && !ui.case && params().get('view') === 'updated-vbs' &&
+            ui.updatedVbsLocation !== location.hash) {
+          ui.updatedVbsLocation = location.hash;
+          updatedVbs.scrollIntoView({ block: 'start' });
+        }
+      });
+    }
+    if (params().get('view') !== 'updated-vbs') ui.updatedVbsLocation = null;
     renderRounds();
     if (ui.case) {
       loadDetail();

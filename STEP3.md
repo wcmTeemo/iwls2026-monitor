@@ -93,3 +93,13 @@ python3 scripts/check_step3_browser.py
 第一個測試驗證 frontier 數學、可重複匯出、未完成報告保留舊快照及公開資料限制。安裝 Python `jsonschema` 可執行完整 schema 驗證。第二個測試需要 Playwright 的 Chromium 與本機伺服器，涵蓋三步路由、手機版、benchmark 聚焦、篩選、Pareto、V5 trace、矩陣和快照故障。
 
 確認要公開的檔案後，先檢視 `git status`、`git diff` 及待加入的 `data/cross_aig/`。提交經確認的第三步程式與 JSON，再執行 `git pull --rebase`。遇到衝突時保留隊友的 Step 1／2 更新，重新跑測試。取得此次發佈授權後再用一般 `git push` 同步到 `main`。
+
+## Updated VBS 模擬排行榜
+
+第三步的歷史排行榜下方可切換原始固定 VBS、固定 Level 更新 VBS、完整重建 Updated VBS。預設以完整重建模式排序。模式使用同一批 100 題，原賽名次另列。
+
+`scripts/export_updated_vbs.py` 讀取本機已驗證的重新評分報告，只匯出隊伍標籤、分數、名次與數值統計到 `data/updated-vbs/leaderboard.json`。同一份資料也能產生可離線開啟的排行榜。
+
+```bash
+python3 scripts/export_updated_vbs.py --offline-html ../iwls2026-ls-contest/out/updated_vbs_evaluation/leaderboard.html
+```

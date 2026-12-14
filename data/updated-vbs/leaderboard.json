@@ -1,0 +1,237 @@
+{
+  "schema": 1,
+  "benchmarks": 100,
+  "teams": [
+    {
+      "id": "nup",
+      "label": "JetBrains / NUP / EPFL / MBZUAI",
+      "project": false,
+      "official_rank": 1,
+      "coverage": 100,
+      "ranks": {
+        "original": 1,
+        "fixed": 1,
+        "full": 1
+      },
+      "scores": {
+        "original": 90.23960636265352,
+        "fixed": 89.28119195385042,
+        "full": 88.78416842664566
+      }
+    },
+    {
+      "id": "nthu",
+      "label": "NTHU/CUHK",
+      "project": false,
+      "official_rank": 2,
+      "coverage": 100,
+      "ranks": {
+        "original": 2,
+        "fixed": 2,
+        "full": 2
+      },
+      "scores": {
+        "original": 74.50070837944472,
+        "fixed": 73.68569186752025,
+        "full": 73.01695695013653
+      }
+    },
+    {
+      "id": "project",
+      "label": "本專案合併前緣（來源經稽核）",
+      "project": true,
+      "official_rank": null,
+      "coverage": 100,
+      "ranks": {
+        "original": 3,
+        "fixed": 3,
+        "full": 3
+      },
+      "scores": {
+        "original": 70.55324329448806,
+        "fixed": 68.53395587017992,
+        "full": 68.10216284238244
+      }
+    },
+    {
+      "id": "freiburg",
+      "label": "University of Freiburg",
+      "project": false,
+      "official_rank": 3,
+      "coverage": 100,
+      "ranks": {
+        "original": 4,
+        "fixed": 4,
+        "full": 4
+      },
+      "scores": {
+        "original": 65.49518568210709,
+        "fixed": 64.83277257951391,
+        "full": 64.4187934307031
+      }
+    },
+    {
+      "id": "ntu",
+      "label": "ALCom Lab, National Taiwan University",
+      "project": false,
+      "official_rank": 4,
+      "coverage": 100,
+      "ranks": {
+        "original": 5,
+        "fixed": 5,
+        "full": 5
+      },
+      "scores": {
+        "original": 61.366781420864214,
+        "fixed": 60.86331994754794,
+        "full": 60.48688608916489
+      }
+    },
+    {
+      "id": "ningbo",
+      "label": "Ningbo University",
+      "project": false,
+      "official_rank": 5,
+      "coverage": 100,
+      "ranks": {
+        "original": 6,
+        "fixed": 6,
+        "full": 6
+      },
+      "scores": {
+        "original": 53.915558299251614,
+        "fixed": 53.62057634384709,
+        "full": 53.326245505628
+      }
+    },
+    {
+      "id": "ucla",
+      "label": "UCLA",
+      "project": false,
+      "official_rank": 6,
+      "coverage": 100,
+      "ranks": {
+        "original": 7,
+        "fixed": 7,
+        "full": 7
+      },
+      "scores": {
+        "original": 48.94306681514585,
+        "fixed": 48.59912248613594,
+        "full": 48.41427882082575
+      }
+    },
+    {
+      "id": "thu",
+      "label": "AIR, Tsinghua University",
+      "project": false,
+      "official_rank": 7,
+      "coverage": 100,
+      "ranks": {
+        "original": 8,
+        "fixed": 8,
+        "full": 8
+      },
+      "scores": {
+        "original": 44.626261441245525,
+        "fixed": 44.07850935636286,
+        "full": 43.25426512408672
+      }
+    },
+    {
+      "id": "sjtu1",
+      "label": "Shanghai Jiao Tong University · Team 1",
+      "project": false,
+      "official_rank": 8,
+      "coverage": 100,
+      "ranks": {
+        "original": 9,
+        "fixed": 9,
+        "full": 9
+      },
+      "scores": {
+        "original": 39.51738634323901,
+        "fixed": 39.11185679898501,
+        "full": 38.82566039298961
+      }
+    },
+    {
+      "id": "cuhk",
+      "label": "Chinese University of Hong Kong",
+      "project": false,
+      "official_rank": 9,
+      "coverage": 100,
+      "ranks": {
+        "original": 10,
+        "fixed": 10,
+        "full": 10
+      },
+      "scores": {
+        "original": 35.176747419675536,
+        "fixed": 34.96705010922481,
+        "full": 34.65632168942908
+      }
+    },
+    {
+      "id": "hkust",
+      "label": "HKUST (GZ)",
+      "project": false,
+      "official_rank": 10,
+      "coverage": 90,
+      "ranks": {
+        "original": 11,
+        "fixed": 11,
+        "full": 11
+      },
+      "scores": {
+        "original": 23.27508976643193,
+        "fixed": 23.050501380538478,
+        "full": 22.93066003316764
+      }
+    },
+    {
+      "id": "sjtu2",
+      "label": "Shanghai Jiao Tong University · Team 2",
+      "project": false,
+      "official_rank": 11,
+      "coverage": 100,
+      "ranks": {
+        "original": 12,
+        "fixed": 12,
+        "full": 12
+      },
+      "scores": {
+        "original": 21.982021567203837,
+        "fixed": 21.74453081968201,
+        "full": 21.611288403488988
+      }
+    },
+    {
+      "id": "lix",
+      "label": "LIX, École Polytechnique",
+      "project": false,
+      "official_rank": 12,
+      "coverage": 100,
+      "ranks": {
+        "original": 13,
+        "fixed": 13,
+        "full": 13
+      },
+      "scores": {
+        "original": 7.655232647964932,
+        "fixed": 7.619669790392538,
+        "full": 7.6573358796675075
+      }
+    }
+  ],
+  "impact": {
+    "improved_benchmarks": 57,
+    "lowered_original_constraints": 246,
+    "original_coordinates": 2186,
+    "updated_coordinates": 2108,
+    "added_coordinates": 175,
+    "removed_coordinates": 253,
+    "project_exclusive_coordinates": 175,
+    "project_shared_coordinates": 7
+  }
+}

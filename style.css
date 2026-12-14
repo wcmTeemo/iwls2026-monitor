@@ -235,6 +235,14 @@ h2.big small { font-size: 13px; font-weight: 400; margin-left: 8px; }
   display: inline-block; margin-inline-start: 6px; padding: 0 5px;
   border: 1px solid currentColor; border-radius: 4px; font-size: 12px; white-space: nowrap;
 }
+#step3-updated-vbs { scroll-margin-top: 84px; }
+[data-vbs-leaderboard] .detail-head label { display: grid; gap: 3px; max-width: 100%; min-width: 0; }
+[data-vbs-leaderboard] select { max-width: 100%; min-width: 0; }
+[data-vbs-leaderboard] .vbs-team { text-align: left; white-space: normal; min-width: 168px; }
+[data-vbs-leaderboard] .vbs-project {
+  background: color-mix(in srgb, var(--accent) 13%, var(--panel)); font-weight: 650;
+}
+[data-vbs-leaderboard] .vbs-impact { margin: 12px 0; }
 .step3-algorithms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   align-items: start; gap: 8px; margin-top: 14px; }
 .step3-algorithms details, .step3-regions > div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
@@ -262,6 +270,7 @@ h2.big small { font-size: 13px; font-weight: 400; margin-left: 8px; }
 .step3-regions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; margin-bottom: 8px; }
 .step3-regions h3 { margin-top: 2px; }
 .step3-regions p { margin: 4px 0; }
+#step3-insights .two > div { min-width: 0; }
 .step3-gain { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(40px, 2fr) 68px;
   align-items: center; gap: 8px; margin: 6px 0; font-variant-numeric: tabular-nums; }
 .step3-gain .bar { height: 9px; }
