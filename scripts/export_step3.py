@@ -1069,7 +1069,7 @@ def catalog_categories(shared):
 
 
 def history_leaderboard(source, experiments):
-    """Compare the best complete production run with the five official leaders."""
+    """Show certified project snapshots alongside the five official leaders."""
     complete = []
     for exp in experiments:
         if (exp["version"], exp["status"], exp["coverage"], exp.get("score_mode")) != (
@@ -1094,6 +1094,19 @@ def history_leaderboard(source, experiments):
               for value,key in scores]
     best, run = max(complete, key=lambda entry: (entry[0], entry[1]["updated"], entry[1]["id"]))
     result.append(dict(id=run["id"],label=run["label"],score=round(best,4),project=True))
+    union = source / "out/near_front_union_evaluation"
+    manifest = union / "experiment_manifest.json"
+    if manifest.is_file():
+        raw = (union / "overall_comparison.csv").read_bytes()
+        if hashlib.sha256(raw).hexdigest() != json.loads(manifest.read_bytes())["artifacts"]["overall_comparison.csv"]:
+            raise ValueError("Near-front union score table failed its certificate check")
+        row, = (r for r in csv.DictReader(io.StringIO(raw.decode())) if r["pool"] == "near-front+r24-final")
+        if natural(row["benchmarks"]) != len(REF_SET):
+            raise ValueError("Incomplete Near-front union coverage")
+        points = natural(row["pareto_points"])
+        result.append(dict(id="near-front-merged-before-run",
+                           label=f"Near-front 合併前緣（本輪搜尋前，{points} 點）",
+                           score=round(number(row["fixed_vbs_score"]), 4), project=True))
     return sorted(result,key=lambda row:-row["score"])
 
 

@@ -67,7 +67,7 @@
       }
     },
     "leaderboard": {
-      "type": "array", "minItems": 6, "maxItems": 6,
+      "type": "array", "minItems": 6, "maxItems": 7,
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id", "label", "score", "project"],
         "properties": {

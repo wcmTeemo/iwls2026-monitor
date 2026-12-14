@@ -226,14 +226,15 @@
   function renderLeaderboard() {
     const rows = ui.leaderboard;
     const section = $('step3-leaderboard');
-    section.hidden = !!ui.case || !Array.isArray(rows) || rows.length !== 6;
+    section.hidden = !!ui.case || !Array.isArray(rows) || rows.length < 6;
     if (section.hidden) return;
     $('step3-leaderboard-table').innerHTML = `<thead><tr>
       <th scope="col">對照排名</th><th scope="col" class="leaderboard-team">隊伍／版本</th>
       <th scope="col">Fixed VBS</th></tr></thead><tbody>${rows.map((row, i) => {
         const label = esc(row.label);
-        const team = row.project ? `<a href="${esc(url(null, row.id, 'base'))}">${label}</a>
-          <span class="leaderboard-project-tag">本專案</span>` : label;
+        const title = ui.index.experiments.some((e) => e.id === row.id)
+          ? `<a href="${esc(url(null, row.id, 'base'))}">${label}</a>` : label;
+        const team = row.project ? `${title} <span class="leaderboard-project-tag">本專案</span>` : label;
         return `<tr${row.project ? ' class="leaderboard-project"' : ''}><td>${i + 1}</td>
           <td class="leaderboard-team">${team}</td><td>${fmt(row.score, 4)}</td></tr>`;
       }).join('')}</tbody>`;
