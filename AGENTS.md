@@ -28,7 +28,7 @@ https://wcmteemo.github.io/iwls2026-monitor/
 `data/evo/` 的格式（都是 JSON）：
 
 - `meta.json`：`{updated, experiments: [{id, label, color}]}`
-- `cases.json`：每列一個（實驗 `exp`, benchmark `case`）：`score_pool`、`score_evolved`、`score_evolved_raw`、`score_nthu_official`、`generations`、`minutes`、`status` 等
+- `cases.json`：每列一個（實驗 `exp`, benchmark `case`）：`score_pool`、`score_evolved`、`score_evolved_raw`（跟 `score_evolved` 相同，舊欄位名）、`score_evolved_capped`（每個 level 上限 100）、`score_nthu_official`、`generations`、`minutes`、`status` 等
 - `fronts.json`：Pareto 點 `{exp, case, series, level, ands, method?, last_ops?}`；`exp = "ref"` 是官方 VBS（`series = "Official VBS"`）和 NTHU/CUHK 提交
 - `history.json`：`{exp: {case: [[gen, score], ...]}}`
 - `ops.json`、`contrib.json`：ABC 指令的統計、前緣點的種子類別
@@ -57,5 +57,5 @@ https://wcmteemo.github.io/iwls2026-monitor/
 ## 用語
 
 - 比賽：IWLS 2026 Programming Contest；我們是在**重現** NTHU/CUHK 隊（第 2 名）的方法，稱呼他們用「NTHU/CUHK 隊」，不要說「我們的」。
-- 分數：主要分數是「固定 VBS 分數」，對官方 VBS 前緣的每個 level 計分、每個 level 上限 100。
+- 分數：主要分數是「固定 VBS 分數」，對官方 VBS 前緣的每個 level 計分。第 1、2 步從 2026-12-22 起**不設上限**（比 VBS 好的 level 會超過 100）；`*_capped` 欄位是每個 level 上限 100 的舊算法。
 - 介面文字用繁體中文。

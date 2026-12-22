@@ -48,7 +48,7 @@
     </section>
     <section class="card">
       <h2>各版本</h2>
-      <p class="sub">種子數是過濾後真正拿來演化的數量（排除含 VBS 資訊的檔案、跟 Truth table 結構相同的重複檔）。初始池分數＝只用池子裡現成的 AIG、不演化時的固定 VBS 分數。</p>
+      <p class="sub">種子數是過濾後真正拿來演化的數量（排除含 VBS 資訊的檔案、跟 Truth table 結構相同的重複檔）。初始池分數＝只用池子裡現成的 AIG、不演化時的固定 VBS 分數（不設上限，比官方 VBS 好的 level 會超過 100）。</p>
       <div class="table-wrap"><table id="pool-table"></table></div>
     </section>
     <section class="card">
@@ -203,7 +203,7 @@
 
     <section class="card">
       <h2>各實驗總覽</h2>
-      <p class="sub">分數＝固定 VBS 分數（A）：對官方 VBS 前緣的每個 level 計分，每個 level 上限 100，再取 100 個 benchmark 的平均。B、C 對應第三步「Updated VBS 模擬排行榜」的另外兩種模式，參考前緣換成「更新後 VBS」＝官方 VBS 併入本專案 2026-12-11 的合併前緣：<b>固定 level（B）</b> 沿用官方 VBS 的 level，每個 level 的面積標準改成更新後 VBS 在該 level 以內的最小 AND 數；<b>完整重建（C）</b> 直接用更新後 VBS 的前緣點（level 與面積）計分。每個 level 一樣上限 100；更新後 VBS 只會比官方 VBS 嚴格，所以 B 不會高於 A。↑ 表示有 level 比官方 VBS 還好。</p>
+      <p class="sub">分數＝固定 VBS 分數（A）：對官方 VBS 前緣的每個 level 計分，<b>不設上限</b>（比 VBS 好的 level 會超過 100），再取 100 個 benchmark 的平均。B、C 對應第三步「Updated VBS 模擬排行榜」的另外兩種模式，參考前緣換成「更新後 VBS」＝官方 VBS 併入本專案 2026-12-11 的合併前緣：<b>固定 level（B）</b> 沿用官方 VBS 的 level，每個 level 的面積標準改成更新後 VBS 在該 level 以內的最小 AND 數；<b>完整重建（C）</b> 直接用更新後 VBS 的前緣點（level 與面積）計分。B、C 在這裡一樣不設上限，第三步的排行榜則是每個 level 上限 100，所以數字不能直接對照；更新後 VBS 只會比官方 VBS 嚴格，所以 B 不會高於 A。↑ 表示有 level 比官方 VBS 還好。</p>
       <div class="table-wrap"><table id="overview"></table></div>
     </section>
 

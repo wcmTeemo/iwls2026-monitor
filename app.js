@@ -303,6 +303,9 @@ function buildOverviewControls() {
   });
 }
 
+// Some level beats the official VBS: the uncapped score exceeds the one capped at 100 per level.
+function beatsVbs(r) { return (r.score_evolved ?? 0) > (r.score_evolved_capped ?? r.score_evolved ?? 0) + 1e-9; }
+
 function rowsOf(exp) { return S.cases.filter((r) => r.exp === exp && CATS.ok(r.case)); }
 
 function renderKpis() {
@@ -338,7 +341,7 @@ function renderOverview() {
   const rows = exps().map((e, i) => {
     const rs = all[i];
     const conv = rs.filter((r) => r.status === 'converged').length;
-    const beyond = rs.filter((r) => (r.score_evolved_raw ?? 0) > (r.score_evolved ?? 0) + 1e-9).length;
+    const beyond = rs.filter(beatsVbs).length;
     const pool = mean(rs.map((r) => r.score_pool)), evo = mean(rs.map((r) => r.score_evolved));
     const cls = [S.shown.has(e.id) ? '' : 'dim', e.id === S.focusExp ? 'focus' : ''].join(' ');
     return `<tr class="${cls}" data-exp="${e.id}" title="點一下設為焦點實驗"><td><span class="sw" style="background:${e.color}"></span>${esc(e.label)}</td><td>${rs.length}</td>
@@ -512,7 +515,7 @@ function renderCases() {
     const v = c.val(r), x = r[c.key];
     if (v === undefined) return `<td class="muted${k}">—</td>`;
     if (isDiff) return `<td class="${k}" style="${heat(v, 'diff', S.metric === 'gain' ? 40 : 15)}">${sgn(v)}</td>`;
-    const beyond = S.metric === 'evolved' && S.cls === 'All' && (x.score_evolved_raw ?? 0) > (x.score_evolved ?? 0) + 1e-9;
+    const beyond = S.metric === 'evolved' && S.cls === 'All' && beatsVbs(x);
     const tip = `<b>${r.case}｜${esc(c.label)}</b><br>初始池 ${fmt(x.score_pool)} → 演化後 ${fmt(x.score_evolved)}（${sgn(x.score_evolved - x.score_pool)}）`
       + (x.score_evolved_B !== undefined ? `<br>固定 level（B） ${fmt(x.score_evolved_B)}　完整重建（C） ${fmt(x.score_evolved_C)}` : '')
       + (beyond ? '<br>有 level 比官方 VBS 還好（↑）' : '')
@@ -523,7 +526,7 @@ function renderCases() {
   const what = { evolved: '演化後分數', pool: '初始池分數', gain: '演化進步', vsbase: `與 ${short(expOf(S.baseExp).label)} 的差`, vsnthu: '與 NTHU/CUHK 隊正式分數的差' }[S.metric];
   $('cases-legend').innerHTML = `<span>目前：<b>${what}</b>｜${S.cls === 'All' ? '全部種子' : `只算 ${esc(S.cls)} 的點`}</span>`
     + (isDiff ? '<span><span class="sw" style="background:var(--pos)"></span>變好</span><span><span class="sw" style="background:var(--neg)"></span>變差</span>'
-      : '<span class="ramp"></span><span>0 → 100</span>')
+      : '<span class="ramp"></span><span>0 → 100 以上</span>')
     + (S.metric === 'vsnthu' ? '<span>贏過 NTHU/CUHK 的題數：' + shownExps().map((e) => {
       const vs = rows.map((r) => cellValue(r, e.id)).filter((v) => v !== undefined);
       return `<span class="sw" style="background:${e.color}"></span>${esc(short(e.label))} ${vs.filter((v) => v > 0.005).length} / ${vs.length}`;
@@ -959,7 +962,7 @@ function renderHistory(c) {
   const nthu = S.cases.find((r) => r.case === c)?.score_nthu_official;
   if (nthu !== undefined) vs.push(nthu);
   const W = 900, H = 300;
-  const yd = [Math.max(0, Math.floor(Math.min(...vs) - 3)), Math.min(100, Math.ceil(Math.max(...vs) + 3))];
+  const yd = [Math.max(0, Math.floor(Math.min(...vs) - 3)), Math.ceil(Math.max(...vs) + 3)];
   const F = frame(W, H, [Math.min(...gs), Math.max(...gs)], yd, false, '代數', '分數');
   let body = '';
   if (nthu !== undefined) {
