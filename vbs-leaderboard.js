@@ -6,7 +6,7 @@
     original: ['A · Original Fixed VBS', '採用原賽 VBS。原賽名次另列，本專案分數屬賽後回算。'],
     fixed: ['B · Fixed-Level Updated VBS', '沿用原賽評分 Level，使用納入本專案後的可達最小 AND 數。'],
     full: ['C · Fully Reconstructed Updated VBS', '所有原參賽隊伍與本專案，按聯集重建後的嚴格前緣 Level 共同評分。'],
-    union: ['D · 合併 Level · 榜首 100', '保留所有官方 VBS 評分 Level，加入本專案前緣的 Level。每個 Level 以可達最小 AND 計 100 分，整體榜首再換算為 100。'],
+    normalized: ['D · 全體 Pareto VBS · 榜首 100', '使用全體隊伍共同的嚴格 Pareto 前緣計分，整體榜首再等比例換算為 100。'],
   };
   const number = (value) => value.toLocaleString('zh-TW');
   const signed = (value, digits = 4) => value === 0 ? (0).toFixed(digits) :
@@ -31,17 +31,17 @@
     for (const [key, [name]] of Object.entries(modes)) {
       if (doc.teams.every((team) => Number.isFinite(team.scores[key]))) select.add(new Option(name, key));
     }
-    select.value = doc.expanded_levels ? 'union' : 'full';
+    select.value = doc.joint_frontier ? 'normalized' : 'full';
     function render() {
       const key = select.value;
-      const expanded = key === 'union';
+      const normalized = key === 'normalized';
       const description = modes[key][1];
-      section.querySelector('.vbs-description').textContent = expanded
-        ? description + `共 ${number(doc.expanded_levels.scoring_levels)} 個題目／Level 評分位置，其中 ${number(doc.expanded_levels.project_added_levels)} 個來自本專案新增的 Level。`
+      section.querySelector('.vbs-description').textContent = normalized
+        ? description + `共 ${number(doc.joint_frontier.scoring_levels)} 個題目／Level 評分位置，較官版新增 ${number(doc.joint_frontier.added_levels)} 個評分位置，淘汰 ${number(doc.joint_frontier.removed_levels)} 個。`
         : description;
       table.replaceChildren();
       const header = table.createTHead().insertRow();
-      for (const label of ['模式名次', '隊伍', '原賽名次', '分數', expanded ? '換算前分數' : '較 A 分數差', '較原賽名次進步']) {
+      for (const label of ['模式名次', '隊伍', '原賽名次', '分數', normalized ? '換算前分數' : '較 A 分數差', '較原賽名次進步']) {
         const th = document.createElement('th');
         th.scope = 'col';
         th.textContent = label;
@@ -55,7 +55,7 @@
         const row = body.insertRow();
         if (team.project) row.className = 'vbs-project';
         for (const [i, text] of [
-          rank, team.label, team.official_rank ?? '—', val.toFixed(4), expanded ? team.union_raw.toFixed(4) : signed(val - team.scores.original),
+          rank, team.label, team.official_rank ?? '—', val.toFixed(4), normalized ? team.scores.full.toFixed(4) : signed(val - team.scores.original),
           team.official_rank === null ? '—' : signed(team.official_rank - rank, 0),
         ].entries()) {
           const cell = row.insertCell();

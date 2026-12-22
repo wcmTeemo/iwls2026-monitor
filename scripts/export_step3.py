@@ -15,7 +15,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from export_updated_vbs import expanded_project
+from export_updated_vbs import normalized_project
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "data/cross_aig"
@@ -1073,11 +1073,11 @@ def history_leaderboard(source, experiments):
     run = next((exp for exp in experiments if exp["id"] == "r25-production"), None)
     if not run or run["status"] != "frozen" or run["evaluated"] != len(REF_SET):
         return None
-    doc = expanded_project(source / "out/r25_stage3_production", source / "out/updated_vbs_evaluation")
-    ordered = sorted(doc["teams"], key=lambda team: team["ranks"]["union"])
+    doc = normalized_project(source / "out/r25_stage3_production", source / "out/updated_vbs_evaluation")
+    ordered = sorted(doc["teams"], key=lambda team: team["ranks"]["normalized"])
     return [dict(id=run["id"] if team["project"] else team["id"],
                  label="本專案合併前緣" if team["project"] else team["label"],
-                 score=team["scores"]["union"], raw_score=team["union_raw"], project=team["project"])
+                 score=team["scores"]["normalized"], raw_score=team["scores"]["full"], project=team["project"])
             for team in ordered]
 
 

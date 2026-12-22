@@ -82,8 +82,8 @@ def project(source):
     return dict(schema=1, benchmarks=100, teams=teams, impact=counts)
 
 
-def expanded_project(source, official_dir):
-    """Keep every official VBS deadline and every project frontier deadline."""
+def normalized_project(source, official_dir):
+    """Rebuild the strict VBS across all entrants and scale the leader to 100."""
     doc = project(source)
     campaign = json.loads((source / "experiment_manifest.json").read_bytes())
     seal = source / "search_freeze.json"
@@ -111,48 +111,49 @@ def expanded_project(source, official_dir):
             set(official["fronts"]) != set(TEAMS) - {"project"}):
         raise ValueError("Incomplete 100-case simulation or incorrect team roster")
     fronts = {**official["fronts"], "project": ours}
-    means, stats = score_expanded_levels(fronts, official["reference"])
+    means, stats = score_joint_frontier(fronts, official["reference"])
     top = max(means.values())
     if not 0 < top <= 100:
         raise ValueError("Invalid leader score")
     ordered = sorted(means, key=lambda key: (-means[key], key))
     for rank, key in enumerate(ordered, 1):
         team = next(t for t in doc["teams"] if t["id"] == key)
-        team["ranks"]["union"] = rank
-        team["scores"]["union"] = 100 * (means[key] / top)
-        team["union_raw"] = means[key]
-    doc["expanded_levels"] = dict(**stats, leader_raw_score=top)
+        if not math.isclose(team["scores"]["full"], means[key], rel_tol=0, abs_tol=1e-12) or (
+                team["ranks"]["full"] != rank):
+            raise ValueError(f"Joint frontier disagrees with the certified simulation: {key}")
+        team["ranks"]["normalized"] = rank
+        team["scores"]["normalized"] = 100 * (means[key] / top)
+    doc["joint_frontier"] = dict(**stats, leader_raw_score=top)
     return doc
 
 
-def score_expanded_levels(fronts, official):
-    """Apply the official per-Level formula on one common deadline set."""
+def score_joint_frontier(fronts, official):
+    """Apply the official formula only at strict global Pareto coordinates."""
     values = defaultdict(list)
-    added = constraints = 0
+    added = removed = constraints = 0
     for case in sorted(official):
-        prior = {point["level"] for point in official[case]}
-        extra = {point["level"] for point in fronts["project"][case]} - prior
-        levels = sorted(prior | extra)
-        if not levels:
-            raise ValueError(f"Missing VBS reference: {case}")
-        added += len(extra)
-        constraints += len(levels)
         candidates = {team: sorted((p["level"], p["area"]) for p in cases[case])
                       for team, cases in fronts.items()}
-        marks = defaultdict(list)
-        for level in levels:
-            eligible = {team: min((area for delay, area in points if delay <= level), default=None)
-                        for team, points in candidates.items()}
-            best = min(a for a in eligible.values() if a is not None)
-            for team, area in eligible.items():
+        joint = []
+        for level, area in sorted({p for points in candidates.values() for p in points}):
+            if not joint or area < joint[-1][1]:
+                joint.append((level, area))
+        if not joint:
+            raise ValueError(f"Missing VBS reference: {case}")
+        prior = {point["level"] for point in official[case]}
+        levels = {level for level, _ in joint}
+        added += len(levels - prior)
+        removed += len(prior - levels)
+        constraints += len(joint)
+        for team, points in candidates.items():
+            marks = []
+            for level, best in joint:
+                area = min((a for delay, a in points if delay <= level), default=None)
                 mark = 0 if area is None else 100 if area == best else 100 * best // area
-                marks[team].append(mark)
-            if max(m[-1] for m in marks.values()) != 100:
-                raise ValueError(f"Shared reference failed its score check: {case}, {level}")
-        for team in fronts:
-            values[team].append(math.fsum(marks[team]) / len(levels))
+                marks.append(mark)
+            values[team].append(math.fsum(marks) / len(marks))
     return ({team:math.fsum(scores)/len(official) for team, scores in values.items()},
-            dict(project_added_levels=added, scoring_levels=constraints))
+            dict(added_levels=added, removed_levels=removed, scoring_levels=constraints))
 
 
 def write(path, contents):
@@ -193,9 +194,9 @@ def main():
     parser.add_argument("--source-dir", type=Path, default=ROOT.parent/"iwls2026-ls-contest/out/updated_vbs_evaluation")
     parser.add_argument("--destination", type=Path, default=ROOT/"data/updated-vbs/leaderboard.json")
     parser.add_argument("--offline-html", type=Path)
-    parser.add_argument("--official-dir", type=Path, help="Add project Level deadlines using this certified reconstruction")
+    parser.add_argument("--official-dir", type=Path, help="Rebuild the joint Pareto VBS using this certified reconstruction")
     args = parser.parse_args()
-    data = (expanded_project(args.source_dir, args.official_dir) if args.official_dir
+    data = (normalized_project(args.source_dir, args.official_dir) if args.official_dir
             else project(args.source_dir))
     write(args.destination, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     if args.offline_html:

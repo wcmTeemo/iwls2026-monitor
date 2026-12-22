@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from export_updated_vbs import score_expanded_levels
+from export_updated_vbs import score_joint_frontier
 
 from export_step3 import DEST, REF_SET, Reports, Unavailable, compare, export, fixed_score, front, production, public_trace, v6
 
@@ -32,15 +32,15 @@ class MetricsTests(unittest.TestCase):
         self.assertIsNone(score["same_level"])
         self.assertIsNone(compare([[4, 10]], [[4, 10]], [[3, 10]])["relative"])
 
-    def test_expanded_leaderboard_keeps_project_deadline_dominated_by_official(self):
+    def test_joint_frontier_prunes_dominated_deadlines_from_either_source(self):
         def points(*pairs):
             return [{"level": level, "area": area} for level, area in pairs]
 
-        official = {"ex200": points((4, 120), (9, 50))}
+        official = {"ex200": points((4, 120), (6, 110), (9, 50))}
         entrants = {"official": official, "project": {"ex200": points((3, 200), (5, 90), (10, 70))}}
-        mean, stats = score_expanded_levels(entrants, official)
-        self.assertEqual(stats, {"project_added_levels": 3, "scoring_levels": 5})
-        self.assertEqual(mean, {"official": 75.0, "project": 77.2})
+        mean, stats = score_joint_frontier(entrants, official)
+        self.assertEqual(stats, {"added_levels": 2, "removed_levels": 1, "scoring_levels": 4})
+        self.assertEqual(mean, {"official": 68.75, "project": 78.75})
 
     def test_trace_projection(self):
         item = {"point": [1, 8], "file": "/private/secret.aig", "node_ids": [204],
