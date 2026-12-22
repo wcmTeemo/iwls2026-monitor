@@ -11,7 +11,7 @@
     "case": {"type": "string", "pattern": "^ex[0-9]{3}$"},
     "count": {"type": "integer", "minimum": 0},
     "number": {"type": ["number", "null"]},
-    "path": {"type": "string", "pattern": "^(references|summaries|frontiers|traces|matrices|leaderboards)/[a-f0-9]{24}\\.json$"},
+    "path": {"type": "string", "pattern": "^(references|summaries|frontiers|traces|matrices|leaderboards|scores)/[a-f0-9]{24}\\.json$"},
     "point": {
       "type": "array", "minItems": 2, "maxItems": 2,
       "items": {"$ref": "#/definitions/count"}
@@ -55,6 +55,7 @@
       "properties": {
         "schema": {"const": 1}, "catalog": {"$ref": "#/definitions/path"},
         "leaderboard": {"$ref": "#/definitions/path"},
+        "scoring": {"$ref": "#/definitions/path"},
         "reference_cases": {"type": "integer", "minimum": 1}, "default": {"type": "string"},
         "versions": {"type": "array", "items": {
           "type": "object", "required": ["id", "name", "description"], "additionalProperties": false,
@@ -67,13 +68,14 @@
       }
     },
     "leaderboard": {
-      "type": "array", "minItems": 6, "maxItems": 7,
+      "type": "array", "minItems": 6, "maxItems": 13,
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id", "label", "score", "project"],
         "properties": {
           "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
           "label": {"type": "string", "minLength": 1},
           "score": {"type": "number", "minimum": 0},
+          "score_a": {"type": "number", "minimum": 0},
           "project": {"type": "boolean"}
         }
       }

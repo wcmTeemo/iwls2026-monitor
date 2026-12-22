@@ -186,6 +186,34 @@ def fixed_score(points, reference, capped=True):
     return sum(totals) / len(totals) if totals else None
 
 
+def extended_score(points, reference):
+    official = {level for level, _ in reference}
+    extra = []
+    for level, area in points:
+        threshold = incumbent(reference, level)
+        if level not in official and threshold is not None and area < threshold:
+            extra.append([level, threshold])
+    return fixed_score(points, sorted(reference + extra), capped=False)
+
+
+def score_modes(destination, index):
+    catalog = json.loads((destination / index["catalog"]).read_bytes())
+    modes = {}
+    for run in index["experiments"]:
+        summary = json.loads((destination / run["summary"]).read_bytes())
+        cases = {}
+        for case, path in summary["details"].items():
+            if not catalog[case]["official"]:
+                continue
+            detail = json.loads((destination / path).read_bytes())["series"]
+            ref = catalog[case]["official"]
+            cases[case] = {key: [fixed_score(detail[key], ref, capped=False),
+                                 extended_score(detail[key], ref)]
+                           for key in {*run["baselines"], "final"} if key in detail}
+        modes[run["id"]] = cases
+    return modes
+
+
 def compare(base, final, reference, capped=True):
     base_score = fixed_score(base, reference, capped)
     final_score = fixed_score(final, reference, capped)
@@ -1078,7 +1106,7 @@ def history_leaderboard(source, experiments):
     ordered = sorted(doc["teams"], key=lambda team: team["ranks"]["vbs_ext"])
     return [dict(id=run["id"] if team["project"] else team["id"],
                  label="本專案合併前緣" if team["project"] else team["label"],
-                 score=team["scores"]["vbs_ext"], raw_score=team["scores"]["full"], project=team["project"])
+                 score=team["scores"]["vbs_ext"], score_a=team["scores"]["original"], project=team["project"])
             for team in ordered]
 
 
@@ -1179,6 +1207,7 @@ def export(source, manifest, version=None, experiment=None, destination=None):
             if "leaderboard" in old:
                 index["leaderboard"] = old["leaderboard"]
             print(f"leaderboard: 無法更新（{type(error).__name__}）")
+        index["scoring"] = object_file(destination, "scores", score_modes(destination, index))
         write_atomic(index_path, json_bytes(index))
     finally:
         os.close(lock)

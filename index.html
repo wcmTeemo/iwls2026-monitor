@@ -96,6 +96,10 @@
         </div>
         <p class="sub" id="step3-meta" role="status">正在載入第三步資料…</p>
         <p class="sub" id="step3-refresh-status" role="status" hidden></p>
+        <label>評分方式 <select id="step3-score-mode">
+          <option value="a">A · 固定官方 VBS</option>
+          <option value="b" selected>B · 擴充 VBS</option>
+        </select></label>
         <div id="step3-kpis" class="kpis"></div>
         <p id="step3-kpi-note" class="sub step3-caption"></p>
       </section>
@@ -125,7 +129,7 @@
       </section>
       <section class="card" id="step3-leaderboard" aria-labelledby="step3-leaderboard-title" hidden>
         <h2 id="step3-leaderboard-title">歷史排行榜</h2>
-        <p class="sub" id="step3-leaderboard-note">擴充 VBS 以官方 VBS 為基準。各隊只加入自己嚴格優於官方面積且有基準的額外 Level，單點分數無上限。原賽 12 隊維持正式分數。
+        <p class="sub" id="step3-leaderboard-note">A 只計官方 Level。B 額外計入各隊嚴格優於官方面積且有基準的 Level。兩種方式皆沿用官方 VBS 參考且單點無上限。
           <a href="https://github.com/alanminko/iwls2026-ls-contest#final-standings">IWLS 2026 官方榜單</a> ·
           <a href="#step=step3&amp;view=updated-vbs">查看各評分模式</a></p>
         <div class="table-wrap">

@@ -59,7 +59,7 @@
   }
 
   function cached(file) {
-    if (!/^(summaries|frontiers|traces|references|matrices|leaderboards)\/[a-f0-9]{24}\.json$/.test(file)) {
+    if (!/^(summaries|frontiers|traces|references|matrices|leaderboards|scores)\/[a-f0-9]{24}\.json$/.test(file)) {
       return Promise.reject(new Error('資料索引格式有誤'));
     }
     if (!ui.loaded.has(file)) ui.loaded.set(file, fetchJSON(root + file).catch((err) => {
@@ -108,7 +108,8 @@
           validateIndex(next, catalog);
           const run = preferred(next);
           if (run) await summary(run);
-          Object.assign(ui, { index: next, catalog, stamp, leaderboard: null });
+          const scoring = next.scoring ? await cached(next.scoring) : null;
+          Object.assign(ui, { index: next, catalog, stamp, scoring, leaderboard: null });
           CATS.add(Object.entries(catalog).map(([c, data]) => ({ case: c, category: data.category })));
         }
         if (ui.index.leaderboard && !ui.leaderboard) {
@@ -223,14 +224,19 @@
       .map((r) => ({ case: r.case, runtime: r.runtime, stats: r.stats, ...r.comparisons[ui.baseline] }));
   }
 
+  const scoreMode = () => $('step3-score-mode').value;
+  const scoreLabel = () => scoreMode() === 'b' ? '擴充 VBS' : '固定官方 VBS';
+
   function renderLeaderboard() {
-    const rows = ui.leaderboard;
+    const rows = ui.leaderboard?.map((row) => ({
+      ...row, score: scoreMode() === 'a' ? row.score_a : row.score,
+    })).sort((a, b) => b.score - a.score);
     const section = $('step3-leaderboard');
     section.hidden = !!ui.case || !Array.isArray(rows) || rows.length < 6;
     if (section.hidden) return;
     $('step3-leaderboard-table').innerHTML = `<thead><tr>
       <th scope="col">對照排名</th><th scope="col" class="leaderboard-team">隊伍</th>
-      <th scope="col">擴充 VBS 分數</th></tr></thead><tbody>${rows.map((row, i) => {
+      <th scope="col">${scoreLabel()} 分數</th></tr></thead><tbody>${rows.map((row, i) => {
         const label = esc(row.label);
         const title = ui.index.experiments.some((e) => e.id === row.id)
           ? `<a href="${esc(url(null, row.id, 'base'))}">${label}</a>` : label;
@@ -251,8 +257,13 @@
 
   function renderKpis(rows) {
     const { run, data, baseline } = ui;
-    const n = rows.length, base = meanOf(rows, 'base'), final = meanOf(rows, 'final');
-    const gain = n ? final - base : null, relative = base > 0 ? gain / base : null;
+    const mode = scoreMode() === 'b' ? 1 : 0;
+    const scores = rows.map(({case: id}) => ui.scoring?.[run.id]?.[id]);
+    const n = rows.length;
+    const available = scores.every((s) => finite(s?.[baseline]?.[mode]) && finite(s?.final?.[mode]));
+    const base = n && available ? mean(scores.map((s) => s[baseline][mode])) : null;
+    const final = n && available ? mean(scores.map((s) => s.final[mode])) : null;
+    const gain = finite(base) && finite(final) ? final - base : null, relative = base > 0 ? gain / base : null;
     const improved = rows.filter((r) => r.new_points > 0).length;
     const timing = rows.reduce((sum, r) => sum + (r.timing_points || 0), 0);
     const timed = rows.filter((r) => finite(r.runtime));
@@ -265,8 +276,8 @@
     ].join('　·　');
     const scope = ui.case || `目前範圍 ${n}/${planned} 題`;
     const tiles = [
-      ['Baseline Score', fmt(base, 4), '固定 VBS'],
-      ['Final Score', fmt(final, 4), '固定 VBS'],
+      ['Baseline Score', fmt(base, 4), scoreLabel()],
+      ['Final Score', fmt(final, 4), scoreLabel()],
       ['絕對分數增益', delta(gain), 'Final − Baseline', gain > 0 ? 'pos' : gain < 0 ? 'neg' : ''],
       ['相對分數增益', pct(relative), '絕對增益 ÷ Baseline', relative > 0 ? 'pos' : relative < 0 ? 'neg' : ''],
       ['改善／已評估題數', n ? `${improved} / ${n}` : '—', '以新增非支配點判定'],
@@ -281,7 +292,7 @@
     $('step3-kpis').innerHTML = tiles.map(([name, value, sub, cls = '']) =>
       `<div class="kpi ${cls}"><div class="k">${name}</div><div class="v">${value}</div><div class="s">${sub}</div></div>`).join('');
     const readiness = run.coverage === 'snapshot' ? 'Coverage 代表該快照已有結果的題數，搜尋是否完成依實驗階段標示。' : '';
-    const scoring = run.score_mode === 'uncapped' ? '固定 VBS 單點採未封頂分數。' : '';
+    const scoring = '此處的分數卡採所選模式，單點無上限。下方歷史實驗與逐輪紀錄沿用各快照原評分。';
     $('step3-kpi-note').textContent = `${scope}。分數與改善量以題目等權平均。同 Level 指相同 Level 上限下的可達最小 AND 數。 ${scoring} ${readiness}`;
   }
 
@@ -855,6 +866,11 @@
       ${colIds.map((id) => `<th scope="col">${id}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
   }
 
+  $('step3-score-mode').addEventListener('change', () => {
+    if (!ui.run) return;
+    renderKpis(evaluatedRows());
+    renderLeaderboard();
+  });
   $('step3-experiment').addEventListener('change', (ev) => {
     const id = ev.target.value;
     store.set('step3-experiment', id);
