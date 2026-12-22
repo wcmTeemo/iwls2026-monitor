@@ -27,8 +27,8 @@ https://wcmteemo.github.io/iwls2026-monitor/
 
 `data/evo/` 的格式（都是 JSON）：
 
-- `meta.json`：`{updated, score_rule, reference_updated, experiments: [{id, label, color}]}`（`score_rule = "union_capped"`，`reference_updated` 是參考前緣所用合併前緣的時間）
-- `cases.json`：每列一個（實驗 `exp`, benchmark `case`）：`score_pool`、`score_evolved`（`score_evolved_raw`、`score_evolved_capped` 是同一個值的舊欄位名）、`score_nthu`（NTHU/CUHK 隊提交用同一算法的分數）、`score_nthu_official`（比賽正式分數）、`generations`、`minutes`、`status` 等
+- `meta.json`：`{updated, score_rule, reference_updated, experiments: [{id, label, color}]}`（`score_rule`：`vbs_raw`＝固定官方 VBS、不設上限（目前）；`union_capped`＝官方 VBS ∪ 合併前緣、上限 100）
+- `cases.json`：每列一個（實驗 `exp`, benchmark `case`）：`score_pool`、`score_evolved`（＝`score_evolved_raw`）、`score_evolved_capped`（同一參考、每個 level 上限 100）、`score_nthu`（NTHU/CUHK 隊提交用同一算法的分數）、`score_nthu_official`（比賽正式分數）、`generations`、`minutes`、`status` 等
 - `fronts.json`：Pareto 點 `{exp, case, series, level, ands, method?, last_ops?}`；`exp = "ref"` 是官方 VBS（`series = "Official VBS"`）和 NTHU/CUHK 提交
 - `history.json`：`{exp: {case: [[gen, score], ...]}}`
 - `ops.json`、`contrib.json`：ABC 指令的統計、前緣點的種子類別
@@ -57,5 +57,5 @@ https://wcmteemo.github.io/iwls2026-monitor/
 ## 用語
 
 - 比賽：IWLS 2026 Programming Contest；我們是在**重現** NTHU/CUHK 隊（第 2 名）的方法，稱呼他們用「NTHU/CUHK 隊」，不要說「我們的」。
-- 分數（第 1、2 步，2026-12-22 起）：每題參考前緣＝**官方 VBS ∪ 本專案最新的合併前緣**重新取 Pareto 前緣，對每個參考點計分、**每點上限 100**，NTHU/CUHK 隊也用同一算法（`score_nthu`）。參考前緣隨合併前緣更新，不同時間的分數不能直接比。第 2 步不再列 A／B／C。第 3 步的分數由負責的隊友自己定義。
+- 分數（第 1、2 步）：**固定 VBS 分數 A、不設上限**（參考前緣固定是官方 VBS，比 VBS 好的 level 超過 100；只在官方 VBS 的 level 計分）。2026-12-22 曾短暫改成「官方 VBS ∪ 合併前緣、上限 100」，已換回。第 2 步不列 B／C。第 3 步的分數由負責的隊友自己定義。
 - 介面文字用繁體中文。
