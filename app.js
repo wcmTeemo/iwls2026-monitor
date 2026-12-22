@@ -332,7 +332,7 @@ function renderKpis() {
 
 // ---------- overview table ----------
 function renderOverview() {
-  const head = '<thead><tr><th>實驗</th><th>benchmark 數</th><th>已收斂</th><th>初始池</th><th>演化後</th><th class="l">演化進步</th><th>不設上限</th><th>超過 VBS 的題數</th><th>平均代數</th></tr></thead>';
+  const head = '<thead><tr><th>實驗</th><th>benchmark 數</th><th>已收斂</th><th>初始池</th><th>演化後（A）</th><th class="l">演化進步</th><th title="沿用原 VBS 的 level，面積標準改用更新後 VBS">B 固定 level</th><th title="按更新後 VBS 重建的前緣計分">C 完整重建</th><th>超過 VBS 的題數</th><th>平均代數</th></tr></thead>';
   const all = exps().map((e) => rowsOf(e.id));
   const maxGain = Math.max(1, ...all.map((rs) => mean(rs.map((r) => r.score_evolved - r.score_pool)) || 0));
   const rows = exps().map((e, i) => {
@@ -345,11 +345,11 @@ function renderOverview() {
       <td>${conv === rs.length ? '✓ ' : ''}${conv}</td>
       <td>${fmt(pool)}</td><td><b>${fmt(evo)}</b></td>
       <td class="l"><span class="gainbar" style="width:${70 * Math.max(0, evo - pool) / maxGain}px"></span> <b class="pos-t">${sgn(evo - pool)}</b></td>
-      <td>${fmt(mean(rs.map((r) => r.score_evolved_raw ?? r.score_evolved)))}</td><td>${beyond}</td>
+      <td>${fmt(mean(rs.map((r) => r.score_evolved_B ?? 0)))}</td><td>${fmt(mean(rs.map((r) => r.score_evolved_C ?? 0)))}</td><td>${beyond}</td>
       <td>${fmt(mean(rs.map((r) => r.generations ?? 0)), 1)}</td></tr>`;
   });
   const nthu = new Map(S.cases.filter((r) => CATS.ok(r.case)).map((r) => [r.case, r.score_nthu_official]));
-  rows.push(`<tr class="muted"><td>NTHU/CUHK 正式提交（參考）</td><td>${nthu.size}</td><td></td><td></td><td>${fmt(mean([...nthu.values()].filter((v) => v !== undefined)))}</td><td></td><td></td><td></td><td></td></tr>`);
+  rows.push(`<tr class="muted"><td>NTHU/CUHK 正式提交（參考）</td><td>${nthu.size}</td><td></td><td></td><td>${fmt(mean([...nthu.values()].filter((v) => v !== undefined)))}</td><td></td><td></td><td></td><td></td><td></td></tr>`);
   $('overview').innerHTML = head + '<tbody>' + rows.join('') + '</tbody>';
 }
 $('overview').addEventListener('click', (ev) => {
@@ -514,7 +514,8 @@ function renderCases() {
     if (isDiff) return `<td class="${k}" style="${heat(v, 'diff', S.metric === 'gain' ? 40 : 15)}">${sgn(v)}</td>`;
     const beyond = S.metric === 'evolved' && S.cls === 'All' && (x.score_evolved_raw ?? 0) > (x.score_evolved ?? 0) + 1e-9;
     const tip = `<b>${r.case}｜${esc(c.label)}</b><br>初始池 ${fmt(x.score_pool)} → 演化後 ${fmt(x.score_evolved)}（${sgn(x.score_evolved - x.score_pool)}）`
-      + (beyond ? `<br>有 level 超過 VBS，不設上限 ${fmt(x.score_evolved_raw)}` : '')
+      + (x.score_evolved_B !== undefined ? `<br>B 固定 level ${fmt(x.score_evolved_B)}　C 完整重建 ${fmt(x.score_evolved_C)}` : '')
+      + (beyond ? '<br>有 level 比官方 VBS 還好（↑）' : '')
       + (x.status && x.status !== 'converged' ? `<br>狀態：${STATUS[x.status] ?? x.status}` : '');
     return `<td class="${beyond ? 'beyond' : ''}${k}" style="${heat(v, 'score')}" data-tip="${esc(tip)}">${fmt(v)}${beyond ? '↑' : ''}${x.status === 'running' ? ' ⏳' : ''}</td>`;
   }).join('') + '</tr>').join('');
@@ -594,14 +595,14 @@ function renderDetail() {
   $('d-sub').innerHTML = `類別：${esc(rs[0]?.category ?? '—')}　·　NTHU/CUHK 正式分數 ${fmt(rs[0]?.score_nthu_official)}　·　<a href="${stepHref('pools', c)}">看這題的輸入池 →</a>　·　鍵盤 ← → 換題`;
   $('prev').title = `上一題：${list[(i - 1 + list.length) % list.length]}`;
   $('next').title = `下一題：${list[(i + 1) % list.length]}`;
-  const head = '<thead><tr><th>實驗</th><th>初始池</th><th>演化後</th><th>演化進步</th><th>不設上限</th><th>代數</th><th>分鐘</th><th>狀態</th><th>前緣點數</th></tr></thead>';
+  const head = '<thead><tr><th>實驗</th><th>初始池</th><th>演化後（A）</th><th>演化進步</th><th>B 固定 level</th><th>C 完整重建</th><th>代數</th><th>分鐘</th><th>狀態</th><th>前緣點數</th></tr></thead>';
   const body = shownExps().map((e) => {
     const r = rs.find((x) => x.exp === e.id);
-    if (!r) return `<tr class="muted"><td><span class="sw" style="background:${e.color}"></span>${esc(e.label)}</td><td colspan="8">沒有這個 benchmark</td></tr>`;
+    if (!r) return `<tr class="muted"><td><span class="sw" style="background:${e.color}"></span>${esc(e.label)}</td><td colspan="9">沒有這個 benchmark</td></tr>`;
     const g = r.score_evolved - r.score_pool;
     return `<tr><td><span class="sw" style="background:${e.color}"></span>${esc(e.label)}</td><td>${fmt(r.score_pool)}</td><td><b>${fmt(r.score_evolved)}</b></td>
       <td style="${heat(g, 'diff', 40)}">${sgn(g)}</td>
-      <td>${fmt(r.score_evolved_raw)}</td><td>${r.generations ?? '—'}</td><td>${fmt(r.minutes, 1)}</td><td>${STATUS[r.status] ?? r.status ?? '—'}</td><td>${r.front_evolved ?? '—'}</td></tr>`;
+      <td>${fmt(r.score_evolved_B)}</td><td>${fmt(r.score_evolved_C)}</td><td>${r.generations ?? '—'}</td><td>${fmt(r.minutes, 1)}</td><td>${STATUS[r.status] ?? r.status ?? '—'}</td><td>${r.front_evolved ?? '—'}</td></tr>`;
   }).join('');
   $('d-scores').innerHTML = head + '<tbody>' + body + '</tbody>';
   buildFrontControls();
