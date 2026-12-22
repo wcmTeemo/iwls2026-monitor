@@ -1,7 +1,7 @@
 {
-  "default": "near-front-production",
+  "default": "r25-production",
   "versions": [
-    {"id":"production","name":"Stage 3 正式搜尋","description":"比較 r18、r20、r24 與 Near-front Production。每輪快照於整批搜尋凍結後按同一份固定 VBS 回算。"},
+    {"id":"production","name":"Stage 3 正式搜尋","description":"比較 r18、r20、r24、Near-front 與 r25 Production。每輪快照於整批搜尋凍結後按同一份固定 VBS 回算。"},
     {"id":"v1","name":"V1 · Local Functional Substitution","description":"跨 AIG structural hashing、功能等價檢查、局部 cone substitution，再以 ABC 後最佳化。"},
     {"id":"v2","name":"V2 · Global Functional Choice Network","description":"建立精確功能等價類，納入補相等價，做全域最小深度擷取並排除循環 choices。"},
     {"id":"v3","name":"V3 · Timing-constrained Global Extraction","description":"以 MILP 擷取、area-flow 與 exact marginal area 更新選擇，並比較多 cone 替換、候選擴充與 ABC-only。"},
@@ -15,6 +15,7 @@
     {"id":"r20-production","version":"production","label":"r20 · Stage 3 Production Final","adapter":"production","input":"r20、獨立歷史 Stage 2、V1–V7 與 r18 Production","baseline":"r20 + 所有歷史成果（B2）","detail":"每輪從 B2 回算。右側統計以各題凍結前的 B2 Lmax 為界。可切換 B0、B1、r18 standalone 與 r18 Production Final。"},
     {"id":"r24-production","version":"production","label":"r24 · Stage 3 Production Final","adapter":"production","input":"r23、r24、獨立歷史 Stage 2、V1–V7、r18 與 r20 Production","baseline":"所有歷史成果（B4）","detail":"以 B4 當作搜尋起點和逐輪比較基準。可切換 r23、r24、兩輪聯集、所有 Stage 2，以及 r18 和 r20 Production Final。右側搜尋以降低最小 AND 為目標，右側統計以各題 B4 的 Lmax 為界。"},
     {"id":"near-front-production","version":"production","label":"Near-front · Stage 3 Production Final","adapter":"production","input":"完整 Near-front pool、合法歷史 Stage 2／3 與 r24 Production Final","baseline":"Near-front ∪ 歷史 Stage 2／3（B2）","detail":"以 B2 回算逐輪搜尋收益，可切換 Near-front standalone（B0）與 Stage 2 聯集（B1）。右側統計以各題 B2 的 Lmax 為界。"},
+    {"id":"r25-production","version":"production","label":"r25 · Stage 3 Production Final","adapter":"production","input":"r25、Near-front Production Final、Cliff Follow-up 與合法歷史 donor","baseline":"B1 ∪ r25（B2）","detail":"以 B2 回算逐輪搜尋收益，可切換 r25 standalone（B0）或加入 r25 前的合併前緣（B1）。"},
     {"id":"v1-old","version":"v1","label":"V1 · 歷史全量","adapter":"v1","input":"Stage 2 Old","baseline":"Stage 2 Old","detail":"歷史輸入快照與後續 Stage 2 Union 不同。Runtime 為逐題實測搜尋時間。"},
     {"id":"v2-a","version":"v2","label":"V2 · Pool A","adapter":"v2","arm":"A","input":"Pool A · Stage 2 New","baseline":"Stage 2 Union","detail":"逐題將已驗證的最小深度擷取點加入共同 baseline。"},
     {"id":"v2-b","version":"v2","label":"V2 · Pool B","adapter":"v2","arm":"B","input":"Pool B · Stage 2 Union 前緣","baseline":"Stage 2 Union","detail":"逐題將已驗證的最小深度擷取點加入共同 baseline。"},

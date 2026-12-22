@@ -41,6 +41,16 @@ def check(browser, origin):
     expect(project_row.locator("td").last).to_have_text(f"{project['score']:.4f}")
     scores = [float(text) for text in board.locator("td:last-child").all_text_contents()]
     assert scores == sorted(scores, reverse=True)
+    if catalog["default"] == "r25-production":
+        assert len(scores) == 13 and scores[0] == 100
+        expect(board.locator(".leaderboard-project")).to_have_count(1)
+        assert "exp=r25-production" in project_row.locator("a").get_attribute("href")
+        page.goto(origin + "/#step=step3&view=updated-vbs")
+        simulation = page.locator("#step3-updated-vbs")
+        expect(simulation.locator("select")).to_have_value("union")
+        expect(simulation.locator(".vbs-description")).to_contain_text("本專案新增的 Level")
+        expect(simulation.locator(".vbs-project td").nth(3)).to_have_text(f"{project['score']:.4f}")
+        page.goto(origin + "/#step=step3")
     expect(page.locator("#step3-kpis .kpi")).to_have_count(10)
     page.keyboard.press("/")
     expect(page.locator("#step3-filter")).to_be_focused()

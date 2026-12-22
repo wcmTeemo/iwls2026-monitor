@@ -96,10 +96,13 @@ python3 scripts/check_step3_browser.py
 
 ## Updated VBS 模擬排行榜
 
-第三步的歷史排行榜下方可切換原始固定 VBS、固定 Level 更新 VBS、完整重建 Updated VBS。預設以完整重建模式排序。模式使用同一批 100 題，原賽名次另列。
+第三步的歷史排行榜把所有已驗證的專案成果以 r25 Production Final 合併前緣代表，和原賽 12 隊同榜。每題的評分位置取官方 VBS Level 與本專案前緣 Level 的聯集。給定 Level，以 13 個參賽前緣的最小可達 AND 為 100 分的分子，沿用競賽對 Level 內取整、題內平均與 100 題等權平均的方式。以榜首的整體原始分數為 100 等比例換算。下方榜單可切換回原賽評分、固定 Level 更新 VBS 與嚴格前緣重建 VBS。
 
-`scripts/export_updated_vbs.py` 讀取本機已驗證的重新評分報告，只匯出隊伍標籤、分數、名次與數值統計到 `data/updated-vbs/leaderboard.json`。同一份資料也能產生可離線開啟的排行榜。
+下列指令從已封存的 r25 報告與官方重建資料更新第三步。公開資料只包含隊伍標籤、分數、名次、座標與數值統計。
 
 ```bash
-python3 scripts/export_updated_vbs.py --offline-html ../iwls2026-ls-contest/out/updated_vbs_evaluation/leaderboard.html
+python3 scripts/export_step3.py --experiment r25-production
+python3 scripts/export_updated_vbs.py \
+  --source-dir ../iwls2026-ls-contest/out/r25_stage3_production \
+  --official-dir ../iwls2026-ls-contest/out/updated_vbs_evaluation
 ```

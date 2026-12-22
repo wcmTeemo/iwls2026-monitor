@@ -2,6 +2,7 @@
 """Project the verified simulation report onto a public leaderboard schema."""
 import argparse
 import csv
+from collections import defaultdict
 from hashlib import sha256
 import json
 import math
@@ -81,6 +82,79 @@ def project(source):
     return dict(schema=1, benchmarks=100, teams=teams, impact=counts)
 
 
+def expanded_project(source, official_dir):
+    """Keep every official VBS deadline and every project frontier deadline."""
+    doc = project(source)
+    campaign = json.loads((source / "experiment_manifest.json").read_bytes())
+    seal = source / "search_freeze.json"
+    frontier_path = source / "frontier_comparison.csv"
+    if (campaign["search_frozen"] is not True or campaign["coverage"] != 100
+            or sha256(seal.read_bytes()).hexdigest() != campaign["search_freeze_sha256"]
+            or sha256(frontier_path.read_bytes()).hexdigest() != campaign["artifacts"][frontier_path.name]):
+        raise ValueError("Project frontier differs from the sealed production report")
+
+    official_path = official_dir / "official_reconstruction.json"
+    official_manifest = json.loads((official_dir / "evaluation_manifest.json").read_bytes())
+    project_manifest = json.loads((source / "evaluation_manifest.json").read_bytes())
+    official_hash = sha256(official_path.read_bytes()).hexdigest()
+    if official_hash != official_manifest["artifacts"][official_path.name] or (
+            official_hash != project_manifest["official_reconstruction_sha256"]):
+        raise ValueError("Official reconstruction differs from the certified reference")
+    official = json.loads(official_path.read_bytes())
+    ours = defaultdict(list)
+    with frontier_path.open(newline="", encoding="utf-8") as stream:
+        for row in csv.DictReader(stream, strict=True):
+            if row["pool"] == "production-final":
+                ours[row["case"]].append(dict(level=int(row["level"]), area=int(row["area"])))
+    cases = {f"ex{n}" for n in range(200, 300)}
+    if set(ours) != cases or set(official["reference"]) != cases or (
+            set(official["fronts"]) != set(TEAMS) - {"project"}):
+        raise ValueError("Incomplete 100-case simulation or incorrect team roster")
+    fronts = {**official["fronts"], "project": ours}
+    means, stats = score_expanded_levels(fronts, official["reference"])
+    top = max(means.values())
+    if not 0 < top <= 100:
+        raise ValueError("Invalid leader score")
+    ordered = sorted(means, key=lambda key: (-means[key], key))
+    for rank, key in enumerate(ordered, 1):
+        team = next(t for t in doc["teams"] if t["id"] == key)
+        team["ranks"]["union"] = rank
+        team["scores"]["union"] = 100 * (means[key] / top)
+        team["union_raw"] = means[key]
+    doc["expanded_levels"] = dict(**stats, leader_raw_score=top)
+    return doc
+
+
+def score_expanded_levels(fronts, official):
+    """Apply the official per-Level formula on one common deadline set."""
+    values = defaultdict(list)
+    added = constraints = 0
+    for case in sorted(official):
+        prior = {point["level"] for point in official[case]}
+        extra = {point["level"] for point in fronts["project"][case]} - prior
+        levels = sorted(prior | extra)
+        if not levels:
+            raise ValueError(f"Missing VBS reference: {case}")
+        added += len(extra)
+        constraints += len(levels)
+        candidates = {team: sorted((p["level"], p["area"]) for p in cases[case])
+                      for team, cases in fronts.items()}
+        marks = defaultdict(list)
+        for level in levels:
+            eligible = {team: min((area for delay, area in points if delay <= level), default=None)
+                        for team, points in candidates.items()}
+            best = min(a for a in eligible.values() if a is not None)
+            for team, area in eligible.items():
+                mark = 0 if area is None else 100 if area == best else 100 * best // area
+                marks[team].append(mark)
+            if max(m[-1] for m in marks.values()) != 100:
+                raise ValueError(f"Shared reference failed its score check: {case}, {level}")
+        for team in fronts:
+            values[team].append(math.fsum(marks[team]) / len(levels))
+    return ({team:math.fsum(scores)/len(official) for team, scores in values.items()},
+            dict(project_added_levels=added, scoring_levels=constraints))
+
+
 def write(path, contents):
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False) as stream:
@@ -119,8 +193,10 @@ def main():
     parser.add_argument("--source-dir", type=Path, default=ROOT.parent/"iwls2026-ls-contest/out/updated_vbs_evaluation")
     parser.add_argument("--destination", type=Path, default=ROOT/"data/updated-vbs/leaderboard.json")
     parser.add_argument("--offline-html", type=Path)
+    parser.add_argument("--official-dir", type=Path, help="Add project Level deadlines using this certified reconstruction")
     args = parser.parse_args()
-    data = project(args.source_dir)
+    data = (expanded_project(args.source_dir, args.official_dir) if args.official_dir
+            else project(args.source_dir))
     write(args.destination, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     if args.offline_html:
         write(args.offline_html, offline(data))

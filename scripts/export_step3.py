@@ -15,19 +15,14 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from export_updated_vbs import expanded_project
+
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "data/cross_aig"
 CASE = re.compile(r"ex[0-9]{3}")
 KEY = re.compile(r"[a-z][a-z0-9-]*")
 REF_SET = [f"ex{i}" for i in range(200, 300)]
 EPS = 1e-8
-OFFICIAL_TOP_FIVE = {
-    "nup": "JetBrains / NUP / EPFL / MBZUAI",
-    "nthu": "NTHU/CUHK",
-    "freiburg": "University of Freiburg",
-    "ntu": "ALCom Lab, NTU",
-    "ningbo": "Ningbo University",
-}
 STATS = {
     "functional_classes": ("功能等價類", "sum"),
     "nontrivial_classes": ("有多個實作的等價類", "sum"),
@@ -851,8 +846,10 @@ def production(spec, reports, shared, refs):
                        "r20-production": "r20 Production Final"}),
         "near-front": ("B2", {"B0": "Near-front standalone（B0）",
                               "B1": "Near-front ∪ 歷史 Stage 2（B1）"}),
+        "r25": ("B2", {"B0": "r25 standalone（B0）",
+                       "B1": "Near-front Production Final ∪ Cliff Follow-up（B1）"}),
     }[release]
-    region_reporting = release in {"r24", "near-front"}
+    region_reporting = release in {"r24", "near-front", "r25"}
     right_enabled = release == "r20" or region_reporting
     manifest = reports.read(folder + "experiment_manifest.json")
     freeze = reports.read(folder + "search_freeze.json")
@@ -1072,45 +1069,16 @@ def catalog_categories(shared):
 
 
 def history_leaderboard(source, experiments):
-    """Show certified project snapshots alongside the five official leaders."""
-    complete = []
-    for exp in experiments:
-        if (exp["version"], exp["status"], exp["coverage"], exp.get("score_mode")) != (
-                "production", "frozen", "completed", "uncapped") or exp["evaluated"] != len(REF_SET):
-            continue
-        buckets = exp["rollups"].values()
-        if sum(bucket["n"] for bucket in buckets) == len(REF_SET):
-            complete.append((math.fsum(bucket["final"] for bucket in buckets) / len(REF_SET), exp))
-    if not complete:
+    """Show one project entrant using the latest certified combined frontier."""
+    run = next((exp for exp in experiments if exp["id"] == "r25-production"), None)
+    if not run or run["status"] != "frozen" or run["evaluated"] != len(REF_SET):
         return None
-    with (source / "results/scores.csv").open(newline="", encoding="utf-8") as stream:
-        rows = list(csv.DictReader(stream, strict=True))
-    if len(rows) != len(REF_SET) + 1 or {row["benchmark"] for row in rows[:-1]} != set(REF_SET):
-        raise ValueError("Incomplete official score table")
-    final = rows[-1]
-    if final.pop("benchmark") != "FINAL_AVG":
-        raise ValueError("Missing official final averages")
-    scores = sorted(((number(value), key) for key, value in final.items()), reverse=True)[:5]
-    if {key for _, key in scores} != set(OFFICIAL_TOP_FIVE):
-        raise ValueError("The official top five differs from the published standings")
-    result = [dict(id=key,label=OFFICIAL_TOP_FIVE[key],score=value,project=False)
-              for value,key in scores]
-    best, run = max(complete, key=lambda entry: (entry[0], entry[1]["updated"], entry[1]["id"]))
-    result.append(dict(id=run["id"],label=run["label"],score=round(best,4),project=True))
-    union = source / "out/near_front_union_evaluation"
-    manifest = union / "experiment_manifest.json"
-    if manifest.is_file():
-        raw = (union / "overall_comparison.csv").read_bytes()
-        if hashlib.sha256(raw).hexdigest() != json.loads(manifest.read_bytes())["artifacts"]["overall_comparison.csv"]:
-            raise ValueError("Near-front union score table failed its certificate check")
-        row, = (r for r in csv.DictReader(io.StringIO(raw.decode())) if r["pool"] == "near-front+r24-final")
-        if natural(row["benchmarks"]) != len(REF_SET):
-            raise ValueError("Incomplete Near-front union coverage")
-        points = natural(row["pareto_points"])
-        result.append(dict(id="near-front-merged-before-run",
-                           label=f"Near-front 合併前緣（本輪搜尋前，{points} 點）",
-                           score=round(number(row["fixed_vbs_score"]), 4), project=True))
-    return sorted(result,key=lambda row:-row["score"])
+    doc = expanded_project(source / "out/r25_stage3_production", source / "out/updated_vbs_evaluation")
+    ordered = sorted(doc["teams"], key=lambda team: team["ranks"]["union"])
+    return [dict(id=run["id"] if team["project"] else team["id"],
+                 label="本專案合併前緣" if team["project"] else team["label"],
+                 score=team["scores"]["union"], raw_score=team["union_raw"], project=team["project"])
+            for team in ordered]
 
 
 def export(source, manifest, version=None, experiment=None, destination=None):
@@ -1204,6 +1172,8 @@ def export(source, manifest, version=None, experiment=None, destination=None):
             standings = history_leaderboard(reports.source, index["experiments"])
             if standings:
                 index["leaderboard"] = object_file(destination, "leaderboards", standings)
+            elif "leaderboard" in old:
+                index["leaderboard"] = old["leaderboard"]
         except (OSError, ValueError, TypeError, KeyError, csv.Error) as error:
             if "leaderboard" in old:
                 index["leaderboard"] = old["leaderboard"]

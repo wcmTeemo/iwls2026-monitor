@@ -11,13 +11,16 @@
       "ranks": {
         "original": 1,
         "fixed": 1,
-        "full": 1
+        "full": 1,
+        "union": 1
       },
       "scores": {
         "original": 90.23960636265352,
-        "fixed": 89.00423957895885,
-        "full": 88.18327321188059
-      }
+        "fixed": 88.96094140057784,
+        "full": 88.15587060456599,
+        "union": 100.0
+      },
+      "union_raw": 89.36313923560692
     },
     {
       "id": "nthu",
@@ -28,30 +31,36 @@
       "ranks": {
         "original": 2,
         "fixed": 2,
-        "full": 2
+        "full": 2,
+        "union": 2
       },
       "scores": {
         "original": 74.50070837944472,
-        "fixed": 73.44838979936435,
-        "full": 72.2585290701727
-      }
+        "fixed": 73.39272821325126,
+        "full": 72.31415230355839,
+        "union": 82.94311739896321
+      },
+      "union_raw": 74.1205734875884
     },
     {
       "id": "project",
-      "label": "Near-front Stage 3 Production Final",
+      "label": "r25 Stage 3 Production Final",
       "project": true,
       "official_rank": null,
       "coverage": 100,
       "ranks": {
         "original": 3,
         "fixed": 3,
-        "full": 3
+        "full": 3,
+        "union": 3
       },
       "scores": {
-        "original": 73.85995304024216,
-        "fixed": 71.0379325384591,
-        "full": 70.72157704031945
-      }
+        "original": 74.39615455990324,
+        "fixed": 71.49660537741573,
+        "full": 71.15626420233791,
+        "union": 81.03042487837932
+      },
+      "union_raw": 72.41133140726998
     },
     {
       "id": "freiburg",
@@ -62,13 +71,16 @@
       "ranks": {
         "original": 4,
         "fixed": 4,
-        "full": 4
+        "full": 4,
+        "union": 4
       },
       "scores": {
         "original": 65.49518568210709,
-        "fixed": 64.66443209781534,
-        "full": 63.94710799712745
-      }
+        "fixed": 64.63653483399334,
+        "full": 63.93131690198464,
+        "union": 73.38097186017126
+      },
+      "union_raw": 65.57554005584637
     },
     {
       "id": "ntu",
@@ -79,13 +91,16 @@
       "ranks": {
         "original": 5,
         "fixed": 5,
-        "full": 5
+        "full": 5,
+        "union": 5
       },
       "scores": {
         "original": 61.366781420864214,
-        "fixed": 60.70220320738957,
-        "full": 59.619116577696076
-      }
+        "fixed": 60.680338290605995,
+        "full": 59.725845796774394,
+        "union": 69.91750143650461
+      },
+      "union_raw": 62.48047415876109
     },
     {
       "id": "ningbo",
@@ -96,13 +111,16 @@
       "ranks": {
         "original": 6,
         "fixed": 6,
-        "full": 6
+        "full": 6,
+        "union": 6
       },
       "scores": {
         "original": 53.915558299251614,
-        "fixed": 53.54552317673902,
-        "full": 53.026779847503434
-      }
+        "fixed": 53.52458128219464,
+        "full": 53.04887693223535,
+        "union": 60.06505631096009
+      },
+      "union_raw": 53.676019903108966
     },
     {
       "id": "ucla",
@@ -113,13 +131,16 @@
       "ranks": {
         "original": 7,
         "fixed": 7,
-        "full": 7
+        "full": 7,
+        "union": 7
       },
       "scores": {
         "original": 48.94306681514585,
-        "fixed": 48.4726044450267,
-        "full": 48.29161175891023
-      }
+        "fixed": 48.450056716960226,
+        "full": 48.21806104963185,
+        "union": 56.154299413430365
+      },
+      "union_raw": 50.18124477160338
     },
     {
       "id": "thu",
@@ -130,13 +151,16 @@
       "ranks": {
         "original": 8,
         "fixed": 8,
-        "full": 8
+        "full": 8,
+        "union": 8
       },
       "scores": {
         "original": 44.626261441245525,
-        "fixed": 43.95775193074796,
-        "full": 42.941413194049154
-      }
+        "fixed": 43.920739122026276,
+        "full": 42.818080662116266,
+        "union": 50.45905513935674
+      },
+      "union_raw": 45.091795701155036
     },
     {
       "id": "sjtu1",
@@ -147,13 +171,16 @@
       "ranks": {
         "original": 9,
         "fixed": 9,
-        "full": 9
+        "full": 9,
+        "union": 9
       },
       "scores": {
         "original": 39.51738634323901,
-        "fixed": 38.93622477968042,
-        "full": 38.61654523349953
-      }
+        "fixed": 38.908770444968475,
+        "full": 38.55876673336635,
+        "union": 44.08656527655209
+      },
+      "union_raw": 39.39713871228198
     },
     {
       "id": "cuhk",
@@ -164,13 +191,16 @@
       "ranks": {
         "original": 10,
         "fixed": 10,
-        "full": 10
+        "full": 10,
+        "union": 10
       },
       "scores": {
         "original": 35.176747419675536,
-        "fixed": 34.885426827351104,
-        "full": 34.35149463678557
-      }
+        "fixed": 34.862282887957164,
+        "full": 34.350631863318334,
+        "union": 40.48018801833841
+      },
+      "union_raw": 36.174366781663224
     },
     {
       "id": "hkust",
@@ -181,13 +211,16 @@
       "ranks": {
         "original": 11,
         "fixed": 11,
-        "full": 11
+        "full": 11,
+        "union": 11
       },
       "scores": {
         "original": 23.27508976643193,
-        "fixed": 22.960333665599023,
-        "full": 22.503281311546445
-      }
+        "fixed": 22.945924182108662,
+        "full": 22.553694143896656,
+        "union": 26.179595461599682
+      },
+      "union_raw": 23.394908343667954
     },
     {
       "id": "sjtu2",
@@ -198,13 +231,16 @@
       "ranks": {
         "original": 12,
         "fixed": 12,
-        "full": 12
+        "full": 12,
+        "union": 12
       },
       "scores": {
         "original": 21.982021567203837,
-        "fixed": 21.675136000059567,
-        "full": 21.364397333145302
-      }
+        "fixed": 21.66214566189531,
+        "full": 21.29190859789695,
+        "union": 24.645112574196645
+      },
+      "union_raw": 22.02364626445142
     },
     {
       "id": "lix",
@@ -215,23 +251,31 @@
       "ranks": {
         "original": 13,
         "fixed": 13,
-        "full": 13
+        "full": 13,
+        "union": 13
       },
       "scores": {
         "original": 7.655232647964932,
         "fixed": 7.609385193232217,
-        "full": 7.594795165930761
-      }
+        "full": 7.566085340259475,
+        "union": 8.962056693134532
+      },
+      "union_raw": 8.00877520105984
     }
   ],
   "impact": {
-    "improved_benchmarks": 62,
-    "lowered_original_constraints": 306,
+    "improved_benchmarks": 63,
+    "lowered_original_constraints": 312,
     "original_coordinates": 2186,
-    "updated_coordinates": 2119,
-    "added_coordinates": 246,
-    "removed_coordinates": 313,
-    "project_exclusive_coordinates": 246,
-    "project_shared_coordinates": 13
+    "updated_coordinates": 2117,
+    "added_coordinates": 251,
+    "removed_coordinates": 320,
+    "project_exclusive_coordinates": 251,
+    "project_shared_coordinates": 14
+  },
+  "expanded_levels": {
+    "project_added_levels": 229,
+    "scoring_levels": 2415,
+    "leader_raw_score": 89.36313923560692
   }
 }
