@@ -41,14 +41,14 @@ def check(browser, origin):
     expect(project_row.locator("td").last).to_have_text(f"{project['score']:.4f}")
     scores = [float(text) for text in board.locator("td:last-child").all_text_contents()]
     assert scores == sorted(scores, reverse=True)
-    if catalog["default"] == "r25-production":
-        assert len(scores) == 13 and scores[0] == 100
+    if catalog["default"] == "r6-28-production":
+        assert len(scores) == 13 and scores[0] == 90.2396
         expect(board.locator(".leaderboard-project")).to_have_count(1)
-        assert "exp=r25-production" in project_row.locator("a").get_attribute("href")
+        assert "exp=r6-28-production" in project_row.locator("a").get_attribute("href")
         page.goto(origin + "/#step=step3&view=updated-vbs")
         simulation = page.locator("#step3-updated-vbs")
-        expect(simulation.locator("select")).to_have_value("normalized")
-        expect(simulation.locator(".vbs-description")).to_contain_text("共同的嚴格 Pareto 前緣")
+        expect(simulation.locator("select")).to_have_value("vbs_ext")
+        expect(simulation.locator(".vbs-description")).to_contain_text("官方 VBS 為固定基準")
         expect(simulation.locator(".vbs-project td").nth(3)).to_have_text(f"{project['score']:.4f}")
         page.goto(origin + "/#step=step3")
     expect(page.locator("#step3-kpis .kpi")).to_have_count(10)

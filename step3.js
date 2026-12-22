@@ -230,7 +230,7 @@
     if (section.hidden) return;
     $('step3-leaderboard-table').innerHTML = `<thead><tr>
       <th scope="col">對照排名</th><th scope="col" class="leaderboard-team">隊伍</th>
-      <th scope="col">更新 VBS 分數（榜首 100）</th></tr></thead><tbody>${rows.map((row, i) => {
+      <th scope="col">擴充 VBS 分數</th></tr></thead><tbody>${rows.map((row, i) => {
         const label = esc(row.label);
         const title = ui.index.experiments.some((e) => e.id === row.id)
           ? `<a href="${esc(url(null, row.id, 'base'))}">${label}</a>` : label;
@@ -323,7 +323,7 @@
   }
 
   const roundBaseline = () => ({
-    'r20-production': 'B2', 'r24-production': 'B4', 'near-front-production': 'B2', 'r25-production': 'B2',
+    'r20-production': 'B2', 'r24-production': 'B4', 'near-front-production': 'B2', 'r25-production': 'B2', 'r6-28-production': 'B2',
   })[ui.run?.id] ?? 'P_start';
   const roundLabel = (n) => n ? `第 ${n} 輪` : roundBaseline();
   const roundOptions = (rounds) => rounds.map(({ round }) =>

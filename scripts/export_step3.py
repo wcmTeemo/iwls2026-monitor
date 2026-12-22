@@ -15,7 +15,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from export_updated_vbs import normalized_project
+from export_updated_vbs import project
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "data/cross_aig"
@@ -848,8 +848,9 @@ def production(spec, reports, shared, refs):
                               "B1": "Near-front ∪ 歷史 Stage 2（B1）"}),
         "r25": ("B2", {"B0": "r25 standalone（B0）",
                        "B1": "Near-front Production Final ∪ Cliff Follow-up（B1）"}),
+        "r6-28": ("B2", {"B0": "r6–28 封存檔前緣（B0）", "B1": "r25 Production Final（B1）"}),
     }[release]
-    region_reporting = release in {"r24", "near-front", "r25"}
+    region_reporting = release in {"r24", "near-front", "r25", "r6-28"}
     right_enabled = release == "r20" or region_reporting
     manifest = reports.read(folder + "experiment_manifest.json")
     freeze = reports.read(folder + "search_freeze.json")
@@ -1070,14 +1071,14 @@ def catalog_categories(shared):
 
 def history_leaderboard(source, experiments):
     """Show one project entrant using the latest certified combined frontier."""
-    run = next((exp for exp in experiments if exp["id"] == "r25-production"), None)
+    run = next((exp for exp in experiments if exp["id"] == "r6-28-production"), None)
     if not run or run["status"] != "frozen" or run["evaluated"] != len(REF_SET):
         return None
-    doc = normalized_project(source / "out/r25_stage3_production", source / "out/updated_vbs_evaluation")
-    ordered = sorted(doc["teams"], key=lambda team: team["ranks"]["normalized"])
+    doc = project(source / "out/r6_28_stage3_production")
+    ordered = sorted(doc["teams"], key=lambda team: team["ranks"]["vbs_ext"])
     return [dict(id=run["id"] if team["project"] else team["id"],
                  label="本專案合併前緣" if team["project"] else team["label"],
-                 score=team["scores"]["normalized"], raw_score=team["scores"]["full"], project=team["project"])
+                 score=team["scores"]["vbs_ext"], raw_score=team["scores"]["full"], project=team["project"])
             for team in ordered]
 
 

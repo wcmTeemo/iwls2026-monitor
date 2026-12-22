@@ -3,6 +3,7 @@
 
 (() => {
   const modes = {
+    vbs_ext: ['擴充 VBS', '官方 VBS 為固定基準。每隊額外計入嚴格優於官方面積且有基準的 Level，單點分數無上限。'],
     original: ['A · Original Fixed VBS', '採用原賽 VBS。原賽名次另列，本專案分數屬賽後回算。'],
     fixed: ['B · Fixed-Level Updated VBS', '沿用原賽評分 Level，使用納入本專案後的可達最小 AND 數。'],
     full: ['C · Fully Reconstructed Updated VBS', '所有原參賽隊伍與本專案，按聯集重建後的嚴格前緣 Level 共同評分。'],
@@ -31,7 +32,7 @@
     for (const [key, [name]] of Object.entries(modes)) {
       if (doc.teams.every((team) => Number.isFinite(team.scores[key]))) select.add(new Option(name, key));
     }
-    select.value = doc.joint_frontier ? 'normalized' : 'full';
+    select.value = doc.teams.every((team) => Number.isFinite(team.scores.vbs_ext)) ? 'vbs_ext' : doc.joint_frontier ? 'normalized' : 'full';
     function render() {
       const key = select.value;
       const normalized = key === 'normalized';

@@ -12,13 +12,13 @@
         "original": 1,
         "fixed": 1,
         "full": 1,
-        "normalized": 1
+        "vbs_ext": 1
       },
       "scores": {
         "original": 90.23960636265352,
-        "fixed": 88.96094140057784,
-        "full": 88.15587060456599,
-        "normalized": 100.0
+        "fixed": 88.92814158630576,
+        "full": 88.11560792284823,
+        "vbs_ext": 90.23960636265356
       }
     },
     {
@@ -28,35 +28,35 @@
       "official_rank": 2,
       "coverage": 100,
       "ranks": {
-        "original": 2,
+        "original": 3,
         "fixed": 2,
         "full": 2,
-        "normalized": 2
+        "vbs_ext": 3
       },
       "scores": {
         "original": 74.50070837944472,
-        "fixed": 73.39272821325126,
-        "full": 72.31415230355839,
-        "normalized": 82.02987708888095
+        "fixed": 73.35349225545902,
+        "full": 72.31133483928816,
+        "vbs_ext": 74.50070837944473
       }
     },
     {
       "id": "project",
-      "label": "r25 Stage 3 Production Final",
+      "label": "r6–28 Stage 3 Production Final",
       "project": true,
       "official_rank": null,
       "coverage": 100,
       "ranks": {
-        "original": 3,
+        "original": 2,
         "fixed": 3,
         "full": 3,
-        "normalized": 3
+        "vbs_ext": 2
       },
       "scores": {
-        "original": 74.39615455990324,
-        "fixed": 71.49660537741573,
-        "full": 71.15626420233791,
-        "normalized": 80.71642162269383
+        "original": 75.01757374605543,
+        "fixed": 72.04395981934255,
+        "full": 71.72105942966886,
+        "vbs_ext": 75.73782672931485
       }
     },
     {
@@ -69,13 +69,13 @@
         "original": 4,
         "fixed": 4,
         "full": 4,
-        "normalized": 4
+        "vbs_ext": 4
       },
       "scores": {
         "original": 65.49518568210709,
-        "fixed": 64.63653483399334,
-        "full": 63.93131690198464,
-        "normalized": 72.52077083868458
+        "fixed": 64.61820544002933,
+        "full": 63.93830312743082,
+        "vbs_ext": 65.49518568210708
       }
     },
     {
@@ -88,13 +88,13 @@
         "original": 5,
         "fixed": 5,
         "full": 5,
-        "normalized": 5
+        "vbs_ext": 5
       },
       "scores": {
         "original": 61.366781420864214,
-        "fixed": 60.680338290605995,
-        "full": 59.725845796774394,
-        "normalized": 67.75027617239698
+        "fixed": 60.66065764357431,
+        "full": 59.76923795578327,
+        "vbs_ext": 61.36678142086422
       }
     },
     {
@@ -107,13 +107,13 @@
         "original": 6,
         "fixed": 6,
         "full": 6,
-        "normalized": 6
+        "vbs_ext": 6
       },
       "scores": {
         "original": 53.915558299251614,
-        "fixed": 53.52458128219464,
-        "full": 53.04887693223535,
-        "normalized": 60.176227139985514
+        "fixed": 53.50671240758377,
+        "full": 53.098810258123876,
+        "vbs_ext": 53.91555829925161
       }
     },
     {
@@ -126,13 +126,13 @@
         "original": 7,
         "fixed": 7,
         "full": 7,
-        "normalized": 7
+        "vbs_ext": 7
       },
       "scores": {
         "original": 48.94306681514585,
-        "fixed": 48.450056716960226,
-        "full": 48.21806104963185,
-        "normalized": 54.69636987186013
+        "fixed": 48.4385328390378,
+        "full": 48.307642247632565,
+        "vbs_ext": 48.94306681514584
       }
     },
     {
@@ -145,13 +145,13 @@
         "original": 8,
         "fixed": 8,
         "full": 8,
-        "normalized": 8
+        "vbs_ext": 8
       },
       "scores": {
         "original": 44.626261441245525,
-        "fixed": 43.920739122026276,
-        "full": 42.818080662116266,
-        "normalized": 48.57087834136656
+        "fixed": 43.90076237287325,
+        "full": 42.869504829891696,
+        "vbs_ext": 44.62626144124554
       }
     },
     {
@@ -164,13 +164,13 @@
         "original": 9,
         "fixed": 9,
         "full": 9,
-        "normalized": 9
+        "vbs_ext": 9
       },
       "scores": {
         "original": 39.51738634323901,
-        "fixed": 38.908770444968475,
-        "full": 38.55876673336635,
-        "normalized": 43.739306831108784
+        "fixed": 38.88224930271287,
+        "full": 38.552211948743164,
+        "vbs_ext": 39.51738634323902
       }
     },
     {
@@ -183,13 +183,13 @@
         "original": 10,
         "fixed": 10,
         "full": 10,
-        "normalized": 10
+        "vbs_ext": 10
       },
       "scores": {
         "original": 35.176747419675536,
-        "fixed": 34.862282887957164,
-        "full": 34.350631863318334,
-        "normalized": 38.96579051144797
+        "fixed": 34.850442376442516,
+        "full": 34.38424299940828,
+        "vbs_ext": 35.17674741967554
       }
     },
     {
@@ -202,13 +202,13 @@
         "original": 11,
         "fixed": 11,
         "full": 11,
-        "normalized": 11
+        "vbs_ext": 11
       },
       "scores": {
         "original": 23.27508976643193,
-        "fixed": 22.945924182108662,
-        "full": 22.553694143896656,
-        "normalized": 25.5838822635693
+        "fixed": 22.938096625495554,
+        "full": 22.562443002995256,
+        "vbs_ext": 23.275089766431933
       }
     },
     {
@@ -221,13 +221,13 @@
         "original": 12,
         "fixed": 12,
         "full": 12,
-        "normalized": 12
+        "vbs_ext": 12
       },
       "scores": {
         "original": 21.982021567203837,
-        "fixed": 21.66214566189531,
-        "full": 21.29190859789695,
-        "normalized": 24.152570273401782
+        "fixed": 21.653287384449808,
+        "full": 21.281158523456426,
+        "vbs_ext": 21.982021567203834
       }
     },
     {
@@ -240,30 +240,24 @@
         "original": 13,
         "fixed": 13,
         "full": 13,
-        "normalized": 13
+        "vbs_ext": 13
       },
       "scores": {
         "original": 7.655232647964932,
-        "fixed": 7.609385193232217,
-        "full": 7.566085340259475,
-        "normalized": 8.582622221721433
+        "fixed": 7.608600577847601,
+        "full": 7.571289548021684,
+        "vbs_ext": 7.655232647964931
       }
     }
   ],
   "impact": {
-    "improved_benchmarks": 63,
-    "lowered_original_constraints": 312,
+    "improved_benchmarks": 65,
+    "lowered_original_constraints": 325,
     "original_coordinates": 2186,
-    "updated_coordinates": 2117,
-    "added_coordinates": 251,
-    "removed_coordinates": 320,
-    "project_exclusive_coordinates": 251,
-    "project_shared_coordinates": 14
-  },
-  "joint_frontier": {
-    "added_levels": 81,
-    "removed_levels": 150,
-    "scoring_levels": 2117,
-    "leader_raw_score": 88.15587060456599
+    "updated_coordinates": 2121,
+    "added_coordinates": 269,
+    "removed_coordinates": 334,
+    "project_exclusive_coordinates": 269,
+    "project_shared_coordinates": 12
   }
 }

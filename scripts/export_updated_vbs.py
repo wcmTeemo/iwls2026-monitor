@@ -79,6 +79,25 @@ def project(source):
         raise ValueError("Invalid VBS improvement counts")
     if counts["original_coordinates"] + counts["added_coordinates"] - counts["removed_coordinates"] != counts["updated_coordinates"]:
         raise ValueError("VBS coordinate counts do not reconcile")
+    if manifest.get("site_rule") == "vbs_ext":
+        path = source / "vbs_ext_leaderboard.csv"
+        raw = path.read_bytes()
+        if sha256(raw).hexdigest() != manifest["artifacts"][path.name]:
+            raise ValueError("Extended VBS leaderboard differs from its certificate")
+        import io
+        rows = {r["team"]: r for r in csv.DictReader(io.StringIO(raw.decode()), strict=True)}
+        if rows.keys() != TEAMS.keys():
+            raise ValueError("Incorrect extended VBS roster")
+        for team in teams:
+            row = rows[team["id"]]
+            value = float(row["vbs_ext"])
+            if not math.isfinite(value) or value < 0 or (not team["project"] and
+                    (int(row["added_levels"]) or not math.isclose(value, team["scores"]["original"], abs_tol=1e-10))):
+                raise ValueError("Invalid extended VBS score")
+            team["scores"]["vbs_ext"] = value
+            team["ranks"]["vbs_ext"] = int(row["rank"])
+        if [t["ranks"]["vbs_ext"] for t in sorted(teams, key=lambda t: (-t["scores"]["vbs_ext"], t["id"]))] != list(range(1,14)):
+            raise ValueError("Incorrect extended VBS ranks")
     return dict(schema=1, benchmarks=100, teams=teams, impact=counts)
 
 

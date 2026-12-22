@@ -94,15 +94,11 @@ python3 scripts/check_step3_browser.py
 
 確認要公開的檔案後，先檢視 `git status`、`git diff` 及待加入的 `data/cross_aig/`。提交經確認的第三步程式與 JSON，再執行 `git pull --rebase`。遇到衝突時保留隊友的 Step 1／2 更新，重新跑測試。取得此次發佈授權後再用一般 `git push` 同步到 `main`。
 
-## Updated VBS 模擬排行榜
+## 擴充 VBS 排行榜
 
-第三步的歷史排行榜把所有已驗證的專案成果以 r25 Production Final 合併前緣代表，和原賽 12 隊同榜。逐題合併 13 個參賽前緣，再裁剪成一條嚴格 Pareto 前緣。只在這條共同前緣的 Level 評分，該點的 AND 數代表 100 分，沿用競賽對 Level 內取整、題內平均與 100 題等權平均的方式。以榜首的整體原始分數為 100 等比例換算。下方榜單可切換回原賽評分、固定 Level 更新 VBS 與嚴格前緣重建 VBS。
-
-下列指令從已封存的 r25 報告與官方重建資料更新第三步。公開資料只包含隊伍標籤、分數、名次、座標與數值統計。
+第三步主榜採 `vbs_ext`。官方 VBS 保留為固定參考，額外計入受評前緣嚴格優於官方面積且有基準的 Level。單點無上限，原賽隊伍維持正式分數。本專案以 r6–28 Production Final 的合併前緣列一筆。
 
 ```bash
-python3 scripts/export_step3.py --experiment r25-production
-python3 scripts/export_updated_vbs.py \
-  --source-dir ../iwls2026-ls-contest/out/r25_stage3_production \
-  --official-dir ../iwls2026-ls-contest/out/updated_vbs_evaluation
+python3 scripts/export_step3.py --experiment r6-28-production
+python3 scripts/export_updated_vbs.py --source-dir ../iwls2026-ls-contest/out/r6_28_stage3_production
 ```
