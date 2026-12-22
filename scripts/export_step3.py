@@ -841,7 +841,7 @@ def public_trace(data):
 def production(spec, reports, shared, refs):
     """Reconstruct each frozen production round and publish only scores and coordinates."""
     release = spec["id"].removesuffix("-production")
-    folder = f"{release}_stage3_production/"
+    folder = f"{release.replace('-', '_')}_stage3_production/"
     start, alternatives = {
         "r18": ("p-start", {"r18": "r18 standalone", "p-base": "Historical Pareto Union"}),
         "r20": ("B2", {"r18": "r18 standalone", "r18-production": "r18 Production Final",
@@ -849,8 +849,11 @@ def production(spec, reports, shared, refs):
         "r24": ("B4", {"B0": "r23 standalone（B0）", "B1": "r24 standalone（B1）", "B2": "r23 ∪ r24（B2）",
                        "B3": "所有 Stage 2（B3）", "r18-production": "r18 Production Final",
                        "r20-production": "r20 Production Final"}),
+        "near-front": ("B2", {"B0": "Near-front standalone（B0）",
+                              "B1": "Near-front ∪ 歷史 Stage 2（B1）"}),
     }[release]
-    right_enabled = release in {"r20", "r24"}
+    region_reporting = release in {"r24", "near-front"}
+    right_enabled = release == "r20" or region_reporting
     manifest = reports.read(folder + "experiment_manifest.json")
     freeze = reports.read(folder + "search_freeze.json")
     if (manifest["search_frozen"] is not True or manifest["coverage"] != len(REF_SET) or
@@ -886,11 +889,11 @@ def production(spec, reports, shared, refs):
         checked_cases(rows, REF_SET)
         right = {row["case"]: row for row in rows}
     gains = defaultdict(lambda: defaultdict(float))
-    if release == "r24":
+    if region_reporting:
         for row in sealed("score_loss_decomposition.csv", "csv"):
             case, region = row["case"], row["frontier_region"]
             if case not in REF_SET or region not in {"left", "middle", "right"}:
-                raise ValueError("invalid r24 score region")
+                raise ValueError("invalid production score region")
             gains[case][region] += number(row["weighted_gain"])
     for case in REF_SET:
         seed = front(json.loads(selected[start][case]["coordinates"]))
@@ -944,10 +947,10 @@ def production(spec, reports, shared, refs):
                          right_lmax_before=side["lmax_before"],right_lmax_after=side["lmax_after"],
                          right_max_level=side["maximum_explored_level"],right_worker_seconds=side["right_worker_seconds"],
                          right_fixed_gain=side["strict_right_case_score_gain"])
-        if release == "r24":
+        if region_reporting:
             if abs(sum(gains[case].values()) -
                    (number(report["fixed_vbs_score"]) - number(selected[start][case]["fixed_vbs_score"]))) > EPS:
-                raise ValueError("r24 region gains do not add to the case gain")
+                raise ValueError("production region gains do not add to the case gain")
             stats.update(right_final_points=side["right_lane_final_points"],
                          right_dominated_retained=side["right_lane_dominated_retained"],
                          **{f"{region}_region_gain": gains[case][region] for region in ("left", "middle", "right")})

@@ -62,7 +62,8 @@ def project(source):
             original = None if key == "project" else int(row["original_official_rank"])
             if not 0 <= coverage <= 100:
                 raise ValueError(f"Invalid benchmark coverage: {key}")
-            teams.append(dict(id=key, label=TEAMS[key], project=key=="project", official_rank=original,
+            label = manifest.get("project_label", TEAMS[key]) if key == "project" else TEAMS[key]
+            teams.append(dict(id=key, label=label, project=key=="project", official_rank=original,
                               coverage=coverage, ranks=rankings, scores=scores))
     if len(teams) != len(TEAMS) or {t["id"] for t in teams} != set(TEAMS):
         raise ValueError("Incorrect simulation roster")
