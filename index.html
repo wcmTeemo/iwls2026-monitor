@@ -48,7 +48,7 @@
     </section>
     <section class="card">
       <h2>各版本</h2>
-      <p class="sub">種子數是過濾後真正拿來演化的數量（排除含 VBS 資訊的檔案、跟 Truth table 結構相同的重複檔）。初始池分數＝只用池子裡現成的 AIG、不演化時的固定 VBS 分數（不設上限，比官方 VBS 好的 level 會超過 100）。</p>
+      <p class="sub">種子數是過濾後真正拿來演化的數量（排除含 VBS 資訊的檔案、跟 Truth table 結構相同的重複檔）。初始池分數＝只用池子裡現成的 AIG、不演化時的擴充 VBS 分數（跟第二步同一算法：官方 VBS 當 100 分基準、不設上限，贏過官方的 level 也計分）。</p>
       <div class="table-wrap"><table id="pool-table"></table></div>
     </section>
     <section class="card">
@@ -203,7 +203,7 @@
 
     <section class="card">
       <h2>各實驗總覽</h2>
-      <p class="sub">分數＝固定 VBS 分數（A）：參考前緣固定是官方 VBS（我們的點不併入）。對官方 VBS 前緣的每個點 (L, a) 計 ⌊100·a ／ 我們在 level ≤ L 的最小 AND 數⌋，<b>不設上限</b>：官方那個 level 的點就是 100，我們面積更小就超過 100；沒有 level ≤ L 的點得 0。只在官方 VBS 有的 level 計分，比官方最深 level 還深的點不計分。一題取平均，再取 100 個 benchmark 的平均。NTHU/CUHK 隊的點本來就在官方 VBS 裡，所以他們的分數就是比賽正式分數。↑ 表示有 level 比官方 VBS 還好。</p>
+      <p class="sub">分數＝<b>擴充 VBS 分數</b>：100 分的基準固定是官方 VBS（我們的點不併入）。計分的 level＝官方 VBS 的 level ∪ <b>我們贏過官方 VBS 的 level</b>（包括比官方最深 level 還深的點）。每個 level L 計 ⌊100 × 官方在 level ≤ L 的最小 AND 數 ／ 我們在 level ≤ L 的最小 AND 數⌋，<b>不設上限</b>，沒有 level ≤ L 的點得 0；一題取平均，再取 100 個 benchmark 的平均。在官方的 level 上就是原本的固定 VBS 分數；參賽隊伍不可能贏過官方 VBS（它是所有隊伍的聯集），所以 NTHU/CUHK 隊的分數就是比賽正式分數 74.50。↑ 表示有 level 比官方 VBS 還好。</p>
       <div class="table-wrap"><table id="overview"></table></div>
     </section>
 
