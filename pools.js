@@ -8,16 +8,27 @@ const POOLS = (() => {
               filter: '', sel: null, logY: true, loaded: false };
   // Light / dark shade of one hue per version: aigs_vN light, aigs_vNg dark.
   const COLOR = { aigs: '#999999', aigs_v2: '#CC79A7', aigs_v3: '#9ecae1', aigs_v3g: '#2171b5',
-                  aigs_v4: '#fdae6b', aigs_v4g: '#d94801', aigs_v5: '#a1d99b', aigs_v5g: '#238b45' };
+                  aigs_v4: '#fdae6b', aigs_v4g: '#d94801', aigs_v5: '#a1d99b', aigs_v5g: '#238b45',
+                  aigs_v6: '#bcbddc', aigs_v6g: '#6a51a3', aigs_v7: '#fa9fb5', aigs_v7g: '#c51b8a',
+                  aigs_v8: '#80cdc1', aigs_v8g: '#01665e', aigs_v9: '#dfc27d', aigs_v9g: '#8c510a',
+                  aigs_nthu_s1: '#636363' };
   const CLASS = [
     ['Truth table', '#009E73', '直接從官方 truth table 合成（含 truth-derived RTL）'],
     ['AI RTL', '#E69F00', 'AI 依題目功能寫的 RTL，再用 Yosys 合成'],
     ['RTLREX RTL', '#CC79A7', '已發表的 RTLREX RTL 合成，或從它衍生'],
     ['Classic RTL', '#999999', '第 1 版才有的傳統寫法 RTL（之後併入 AI RTL）'],
     ['Global resynth', '#56B4E9', '我們從 truth table 做全域重新合成（collapse、sop、fx 等），g 版才有'],
+    ['v7 new (unclassified)', '#8C6D31', '第 7 版新增、朋友未附來源說明的 RTL 種子'],
+    ['v8 new (RTL)', '#D55E00', '第 8 版新增、附 RTL 的種子'],
+    ['v9 new (search)', '#0072B2', '第 9 版新增、朋友用自己的搜尋工具做的種子'],
+    ['NTHU clp', '#9e9ac8', 'NTHU/CUHK 隊 stage 1：clp'],
+    ['NTHU dg', '#756bb1', 'NTHU/CUHK 隊 stage 1：dg'],
+    ['NTHU st', '#bcbddc', 'NTHU/CUHK 隊 stage 1：st'],
+    ['NTHU ttopt', '#54278f', 'NTHU/CUHK 隊 stage 1：ttopt'],
+    ['NTHU yosys', '#dadaeb', 'NTHU/CUHK 隊 stage 1：yosys'],
   ];
   const ccolor = (c) => (CLASS.find((x) => x[0] === c) || [0, '#bbbbbb'])[1];
-  const DEFAULT = ['aigs', 'aigs_v3', 'aigs_v3g', 'aigs_v4g', 'aigs_v5g'];  // versions used in rounds
+  const DEFAULT = ['aigs_v3g', 'aigs_v4g', 'aigs_v5g', 'aigs_v6g', 'aigs_v7g', 'aigs_v8g', 'aigs_v9g'];  // the g versions (+ Global resynth)
   const pool = (id) => P.pools.find((p) => p.id === id);
   const shown = () => P.pools.filter((p) => P.shown.has(p.id));
   const caseList = () => [...new Set(P.cases.map((r) => r.case))].sort();

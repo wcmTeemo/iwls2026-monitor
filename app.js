@@ -34,7 +34,9 @@ const REF = { 'Official VBS': { label: '官方 VBS', color: 'currentColor', key:
               'NTHU/CUHK submission': { label: 'NTHU/CUHK 正式提交', color: '#7f7f7f', key: 'nthu' } };
 const CLASSES = ['AI RTL', 'Global resynth', 'RTLREX RTL', 'Truth table'];
 const MCOLOR = { 'Truth table': '#009E73', 'AI RTL': '#E69F00', 'Classic RTL': '#999999',
-                 'RTLREX RTL': '#CC79A7', 'Global resynth': '#56B4E9' };
+                 'RTLREX RTL': '#CC79A7', 'Global resynth': '#56B4E9',
+                 'v7 new (unclassified)': '#8C6D31', 'v8 new (RTL)': '#D55E00', 'v9 new (search)': '#0072B2',
+                 'NTHU clp': '#9e9ac8', 'NTHU dg': '#756bb1', 'NTHU st': '#bcbddc', 'NTHU ttopt': '#54278f', 'NTHU yosys': '#dadaeb' };
 const mcolor = (m) => MCOLOR[m] || '#bbbbbb';
 const STEP_TITLE = { pools: '輸入池', evo: '演化式後優化', step3: '跨 AIG 帕累托最佳化' };
 
